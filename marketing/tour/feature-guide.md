@@ -108,77 +108,78 @@ Start a conversation with any Stick and keep the whole thread in one place.
 
 See what every Stick finished this week, in one report.
 
-## 18. Settings
+## 18. Lock screen
 
-![Settings](screenshots/18-sticks_settings.png)
-
-Choose how the app looks and how your team reaches you.
-
-## 19. Lock screen
-
-![Lock screen](screenshots/19-sticks_lock.png)
+![Lock screen](screenshots/18-sticks_lock.png)
 
 Lock the app when you step away, so your team's work stays private.
 
-## 20. Routines
+## 19. Routines
 
-![Routines](screenshots/20-sticks_routines.png)
+![Routines](screenshots/19-sticks_routines.png)
 
 A Stick does routine work on a schedule, and still asks before anything leaves.
 
-## 21. One routine
+## 20. One routine
 
-![One routine](screenshots/21-sticks_routine.png)
+![One routine](screenshots/20-sticks_routine.png)
 
 See what a routine does, run it now, and check its past runs.
 
-## 22. What it remembers
+## 21. What it remembers
 
-![What it remembers](screenshots/22-sticks_memory.png)
+![What it remembers](screenshots/21-sticks_memory.png)
 
 A Stick remembers your preferences between tasks; correct or forget any note.
 
-## 23. Its own computer
+## 22. Its own computer
 
-![Its own computer](screenshots/23-sticks_computer.png)
+![Its own computer](screenshots/22-sticks_computer.png)
 
 Each Stick works on its own computer, never yours.
 
-## 24. Work they made
+## 23. Work they made
 
-![Work they made](screenshots/24-sticks_work.png)
+![Work they made](screenshots/23-sticks_work.png)
 
 Files and pages your Sticks made, in one place.
 
-## 25. Team chats
+## 24. Team chats
 
-![Team chats](screenshots/25-sticks_chats.png)
+![Team chats](screenshots/24-sticks_chats.png)
 
 Talk to several Sticks in one chat.
 
-## 26. A team chat
+## 25. A team chat
 
-![A team chat](screenshots/26-sticks_chat.png)
+![A team chat](screenshots/25-sticks_chat.png)
 
 Sticks work together in a team chat and report back to you.
 
-## 27. Skills
+## 26. What needs your OK
 
-![Skills](screenshots/27-sticks_skills.png)
-
-Skills are the know-how every Stick in the space can use.
-
-## 28. What needs your OK
-
-![What needs your OK](screenshots/28-sticks_rules.png)
+![What needs your OK](screenshots/26-sticks_rules.png)
 
 Decide what a Stick may do: go ahead, ask first, or never.
 
-## 29. Connected apps
+## 27. Plugins
 
-![Connected apps](screenshots/29-sticks_apps.png)
+![Plugins](screenshots/27-sticks_plugins.png)
 
-See which apps your Sticks may use.
+Plugins are what your Sticks connect to and know how to do. Ours are built in
+and verified.
+
+## 28. Connected apps
+
+![Connected apps](screenshots/28-sticks_apps.png)
+
+Connect email, Gmail or Calendar; disconnect any time.
+
+## 29. Connect email
+
+![Connect email](screenshots/29-sticks_email.png)
+
+Any mailbox, one setup. Your Sticks never see your password.
 
 ## 30. Spaces
 

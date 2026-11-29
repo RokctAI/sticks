@@ -21,20 +21,16 @@ tour run, so new screens appear here automatically.
 | ![Sticks Give][s10] | ![Sticks Profile][s11] | ![Sticks Hire][s12] |
 | **Sticks Setup** | **Sticks Inbox** | **Sticks Calls** |
 | ![Sticks Setup][s13] | ![Sticks Inbox][s14] | ![Sticks Calls][s15] |
-| **Sticks Talk** | **Sticks Report** | **Sticks Settings** |
-| ![Sticks Talk][s16] | ![Sticks Report][s17] | ![Sticks Settings][s18] |
-| **Sticks Lock** | **Sticks Routines** | **Sticks Routine** |
-| ![Sticks Lock][s19] | ![Sticks Routines][s20] | ![Sticks Routine][s21] |
-| **Sticks Memory** | **Sticks Computer** | **Sticks Work** |
-| ![Sticks Memory][s22] | ![Sticks Computer][s23] | ![Sticks Work][s24] |
-| **Sticks Chats** | **Sticks Chat** | **Sticks Skills** |
-| ![Sticks Chats][s25] | ![Sticks Chat][s26] | ![Sticks Skills][s27] |
-| **Sticks Rules** | **Sticks Apps** | **Sticks Spaces** |
-| ![Sticks Rules][s28] | ![Sticks Apps][s29] | ![Sticks Spaces][s30] |
-| **Sticks Archived** | **Sticks Board** | **Sticks Notepad** |
-| ![Sticks Archived][s31] | ![Sticks Board][s32] | ![Sticks Notepad][s33] |
-| **Sticks Activity** | **Sticks Usage** | **Sticks Brain** |
-| ![Sticks Activity][s34] | ![Sticks Usage][s35] | ![Sticks Brain][s36] |
+| **Sticks Talk** | **Sticks Report** | **Sticks Lock** |
+| ![Sticks Talk][s16] | ![Sticks Report][s17] | ![Sticks Lock][s18] |
+| **Sticks Routines** | **Sticks Routine** | **Sticks Memory** |
+| ![Sticks Routines][s19] | ![Sticks Routine][s20] | ![Sticks Memory][s21] |
+| **Sticks Computer** | **Sticks Work** | **Sticks Chats** |
+| ![Sticks Computer][s22] | ![Sticks Work][s23] | ![Sticks Chats][s24] |
+| **Sticks Chat** | **Sticks Rules** | **Sticks Plugins** |
+| ![Sticks Chat][s25] | ![Sticks Rules][s26] | ![Sticks Plugins][s27] |
+| **Sticks Apps** | | |
+| ![Sticks Apps][s28] | | |
 
 The full tour lives in the [feature guide](marketing/tour/feature-guide.md),
 with walkthrough videos alongside it in [`marketing/tour/`](marketing/tour).
@@ -56,25 +52,17 @@ with walkthrough videos alongside it in [`marketing/tour/`](marketing/tour).
 [s15]: marketing/tour/store/15-sticks_calls.png
 [s16]: marketing/tour/store/16-sticks_talk.png
 [s17]: marketing/tour/store/17-sticks_report.png
-[s18]: marketing/tour/store/18-sticks_settings.png
-[s19]: marketing/tour/store/19-sticks_lock.png
-[s20]: marketing/tour/store/20-sticks_routines.png
-[s21]: marketing/tour/store/21-sticks_routine.png
-[s22]: marketing/tour/store/22-sticks_memory.png
-[s23]: marketing/tour/store/23-sticks_computer.png
-[s24]: marketing/tour/store/24-sticks_work.png
-[s25]: marketing/tour/store/25-sticks_chats.png
-[s26]: marketing/tour/store/26-sticks_chat.png
-[s27]: marketing/tour/store/27-sticks_skills.png
-[s28]: marketing/tour/store/28-sticks_rules.png
-[s29]: marketing/tour/store/29-sticks_apps.png
-[s30]: marketing/tour/store/30-sticks_spaces.png
-[s31]: marketing/tour/store/31-sticks_archived.png
-[s32]: marketing/tour/store/32-sticks_board.png
-[s33]: marketing/tour/store/33-sticks_notepad.png
-[s34]: marketing/tour/store/34-sticks_activity.png
-[s35]: marketing/tour/store/35-sticks_usage.png
-[s36]: marketing/tour/store/36-sticks_brain.png
+[s18]: marketing/tour/store/18-sticks_lock.png
+[s19]: marketing/tour/store/19-sticks_routines.png
+[s20]: marketing/tour/store/20-sticks_routine.png
+[s21]: marketing/tour/store/21-sticks_memory.png
+[s22]: marketing/tour/store/22-sticks_computer.png
+[s23]: marketing/tour/store/23-sticks_work.png
+[s24]: marketing/tour/store/24-sticks_chats.png
+[s25]: marketing/tour/store/25-sticks_chat.png
+[s26]: marketing/tour/store/26-sticks_rules.png
+[s27]: marketing/tour/store/27-sticks_plugins.png
+[s28]: marketing/tour/store/28-sticks_apps.png
 <!-- @generated-tour-gallery-end -->
 
 <!-- @generated-render-strip-start -->
