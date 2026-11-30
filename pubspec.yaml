@@ -28,6 +28,8 @@ dependencies:
     path: .rokct/cache/processing
   telemetry_sdk:
     path: .rokct/cache/telemetry
+  desktop_sdk:
+    path: .rokct/cache/desktop
   flutter:
     sdk: flutter
   uuid: ^4.4.0
