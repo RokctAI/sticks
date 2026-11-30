@@ -1,0 +1,20 @@
+{
+  "copies": [
+    {
+      "id": "HV-0004",
+      "savedAt": "$now_iso-1d"
+    },
+    {
+      "id": "HV-0003",
+      "savedAt": "$now_iso-2d"
+    },
+    {
+      "id": "HV-0002",
+      "savedAt": "$now_iso-3d"
+    },
+    {
+      "id": "HV-0001",
+      "savedAt": "$now_iso-4d"
+    }
+  ]
+}

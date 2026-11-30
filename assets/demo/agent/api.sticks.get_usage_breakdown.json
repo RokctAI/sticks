@@ -1,0 +1,207 @@
+{
+  "range": "30d",
+  "bots": [
+    {
+      "id": "thandi@acme.rokct.ai",
+      "name": "Thandi",
+      "deleted": false,
+      "runs": 120,
+      "inputTokens": 1848000,
+      "outputTokens": 252000,
+      "totalTokens": 2100000,
+      "costUsd": 14.2,
+      "modelCalls": 800
+    },
+    {
+      "id": "tumi@acme.rokct.ai",
+      "name": "Tumi",
+      "deleted": false,
+      "runs": 58,
+      "inputTokens": 1144000,
+      "outputTokens": 156000,
+      "totalTokens": 1300000,
+      "costUsd": 8.9,
+      "modelCalls": 520
+    },
+    {
+      "id": "kabelo@acme.rokct.ai",
+      "name": "Kabelo",
+      "deleted": false,
+      "runs": 36,
+      "inputTokens": 528000,
+      "outputTokens": 72000,
+      "totalTokens": 600000,
+      "costUsd": 4.1,
+      "modelCalls": 310
+    }
+  ],
+  "modelOptions": [
+    {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "provider": "anthropic",
+      "model": "claude-opus-5-5"
+    }
+  ],
+  "totals": {
+    "runs": 214,
+    "inputTokens": 3520000,
+    "outputTokens": 480000,
+    "totalTokens": 4000000,
+    "costUsd": 27.2,
+    "modelCalls": 1630
+  },
+  "models": [
+    {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "inputTokens": 2816000,
+      "outputTokens": 384000,
+      "totalTokens": 3200000,
+      "costUsd": 18.6,
+      "modelCalls": 980,
+      "cachedTokens": null
+    },
+    {
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "inputTokens": 616000,
+      "outputTokens": 84000,
+      "totalTokens": 700000,
+      "costUsd": 2.1,
+      "modelCalls": 560,
+      "cachedTokens": null
+    },
+    {
+      "provider": "anthropic",
+      "model": "claude-opus-5-5",
+      "inputTokens": 88000,
+      "outputTokens": 12000,
+      "totalTokens": 100000,
+      "costUsd": 6.5,
+      "modelCalls": 90,
+      "cachedTokens": null
+    }
+  ],
+  "overTimeUnit": "day",
+  "overTime": [
+    {
+      "date": "$now_iso-14d",
+      "inputTokens": 270000,
+      "outputTokens": 36000,
+      "totalTokens": 306000,
+      "costUsd": 0.9,
+      "modelCalls": 90
+    },
+    {
+      "date": "$now_iso-13d",
+      "inputTokens": 420000,
+      "outputTokens": 56000,
+      "totalTokens": 475999,
+      "costUsd": 1.4,
+      "modelCalls": 140
+    },
+    {
+      "date": "$now_iso-12d",
+      "inputTokens": 120000,
+      "outputTokens": 16000,
+      "totalTokens": 136000,
+      "costUsd": 0.4,
+      "modelCalls": 40
+    },
+    {
+      "date": "$now_iso-11d",
+      "inputTokens": 600000,
+      "outputTokens": 80000,
+      "totalTokens": 680000,
+      "costUsd": 2.0,
+      "modelCalls": 200
+    },
+    {
+      "date": "$now_iso-10d",
+      "inputTokens": 540000,
+      "outputTokens": 72000,
+      "totalTokens": 612000,
+      "costUsd": 1.8,
+      "modelCalls": 180
+    },
+    {
+      "date": "$now_iso-9d",
+      "inputTokens": 360000,
+      "outputTokens": 48000,
+      "totalTokens": 408000,
+      "costUsd": 1.2,
+      "modelCalls": 120
+    },
+    {
+      "date": "$now_iso-8d",
+      "inputTokens": 720000,
+      "outputTokens": 96000,
+      "totalTokens": 816000,
+      "costUsd": 2.4,
+      "modelCalls": 240
+    },
+    {
+      "date": "$now_iso-7d",
+      "inputTokens": 960000,
+      "outputTokens": 128000,
+      "totalTokens": 1088000,
+      "costUsd": 3.2,
+      "modelCalls": 320
+    },
+    {
+      "date": "$now_iso-6d",
+      "inputTokens": 480000,
+      "outputTokens": 64000,
+      "totalTokens": 544000,
+      "costUsd": 1.6,
+      "modelCalls": 160
+    },
+    {
+      "date": "$now_iso-5d",
+      "inputTokens": 300000,
+      "outputTokens": 40000,
+      "totalTokens": 340000,
+      "costUsd": 1.0,
+      "modelCalls": 100
+    },
+    {
+      "date": "$now_iso-4d",
+      "inputTokens": 660000,
+      "outputTokens": 88000,
+      "totalTokens": 748000,
+      "costUsd": 2.2,
+      "modelCalls": 220
+    },
+    {
+      "date": "$now_iso-3d",
+      "inputTokens": 840000,
+      "outputTokens": 112000,
+      "totalTokens": 951999,
+      "costUsd": 2.8,
+      "modelCalls": 280
+    },
+    {
+      "date": "$now_iso-2d",
+      "inputTokens": 1080000,
+      "outputTokens": 144000,
+      "totalTokens": 1224000,
+      "costUsd": 3.6,
+      "modelCalls": 360
+    },
+    {
+      "date": "$now_iso-1d",
+      "inputTokens": 780000,
+      "outputTokens": 104000,
+      "totalTokens": 884000,
+      "costUsd": 2.6,
+      "modelCalls": 260
+    }
+  ]
+}
