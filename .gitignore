@@ -96,3 +96,10 @@ dist/
 # Protocol working state - installed by .rokct/initiate.py, not committed.
 .rokct/skills/
 .rokct/tmp/
+
+# Desktop runners come from desktop_sdk, which installs them on every compose.
+# Ignored for every desktop platform so an app that later builds for another
+# one stays clean at HEAD.
+windows/
+linux/
+macos/
