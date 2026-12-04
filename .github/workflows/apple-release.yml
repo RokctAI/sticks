@@ -173,8 +173,8 @@ jobs:
       - name: Upload to App Store Connect (TestFlight)
         run: |
           mkdir -p ~/.appstoreconnect/private_keys
-          echo "$ASC_KEY_P8_BASE64" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
-          IPA=$(ls build/ios/ipa/*.ipa | head -n1)
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > ~/.appstoreconnect/private_keys/"AuthKey_${ASC_KEY_ID}.p8"
+          IPA=$(find build/ios/ipa -maxdepth 1 -name "*.ipa" | head -n1)
           xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
       - name: Clean up keychain
         if: always()
@@ -224,7 +224,7 @@ jobs:
           security import "$RUNNER_TEMP/devid.p12" -P "$MACOS_DEVELOPER_ID_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -k "$KCPW" "$KC"
           security list-keychains -d user -s "$KC"
-          APP=$(ls -d build/macos/Build/Products/Release/*.app | head -n1)
+          APP=$(find build/macos/Build/Products/Release -maxdepth 1 -name "*.app" | head -n1)
           ENT_ARGS=()
           [ -f macos/Runner/Release.entitlements ] && ENT_ARGS=(--entitlements macos/Runner/Release.entitlements)
           codesign --force --deep --options runtime --timestamp "${ENT_ARGS[@]}" \
