@@ -1,0 +1,9 @@
+{
+  "$demo_select": {
+    "by": "payload.kind",
+    "cases": {
+      "grant": {"message": {"kind": "grant", "prefs": {}, "choices": {"categories": ["General"], "provinces": []}}}
+    },
+    "default": {"message": {"kind": "tender", "prefs": {"categories": ["Construction", "Services: General"], "provinces": ["Gauteng", "Limpopo"], "keywords": ["cleaning", "paving"]}, "choices": {"categories": ["Real estate activities", "Services: General", "Services: Professional", "Construction", "Supplies: General", "Professional, scientific and technical activities", "Other service activities", "Services: Electrical", "General Procurement", "Rental and leasing activities", "Water collection, treatment and supply", "Information and communication", "Construction of buildings", "Transportation and storage", "Civil engineering", "Services: Building", "Services: Civil", "Supplies: Electrical Equipment", "Supplies: Medical", "Telecommunications"], "provinces": ["Eastern Cape", "Free State", "Gauteng", "KwaZulu-Natal", "Limpopo", "Mpumalanga", "North West", "Northern Cape", "Western Cape"]}}}
+  }
+}
