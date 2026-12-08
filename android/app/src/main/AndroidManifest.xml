@@ -153,6 +153,7 @@
         <receiver android:name=".SticksAskWidget" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/sticks_ask_widget_info" /></receiver>
         <service android:name=".SticksBlindService" android:foregroundServiceType="microphone" android:exported="false" />
         <service android:name=".SticksConnectionService" android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE" android:exported="true"><intent-filter><action android:name="android.telecom.ConnectionService" /></intent-filter></service>
+        <activity-alias android:name=".SticksLinkAlias" android:targetActivity=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="usesticks" android:host="link-workspace" /></intent-filter></activity-alias>
         <!-- @sdk-android-application-end -->
     </application>
 </manifest>
