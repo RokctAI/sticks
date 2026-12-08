@@ -1,0 +1,23 @@
+{
+  "$demo_select": {
+    "by": "payload.state",
+    "cases": {
+      "low": {
+        "state": "low",
+        "renews_at": "$now_iso+3d"
+      },
+      "out": {
+        "state": "out",
+        "renews_at": "$now_iso+2d"
+      },
+      "back": {
+        "state": "back",
+        "renews_at": "$now_iso+30d"
+      }
+    },
+    "default": {
+      "state": "ok",
+      "renews_at": "$now_iso+20d"
+    }
+  }
+}

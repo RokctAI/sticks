@@ -103,3 +103,6 @@ dist/
 windows/
 linux/
 macos/
+
+# App icons come from the home SDK (templates/branding); shells never commit them.
+android/app/src/main/res/mipmap-*/
