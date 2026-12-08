@@ -181,44 +181,50 @@ Connect email, Gmail or Calendar; disconnect any time.
 
 Any mailbox, one setup. Your Sticks never see your password.
 
-## 30. Spaces
+## 30. Tenders and grants
 
-![Spaces](screenshots/30-sticks_spaces.png)
+![Tenders and grants](screenshots/30-sticks_tenders.png)
+
+Pick once what to look for; each new match comes to Asks.
+
+## 31. Spaces
+
+![Spaces](screenshots/31-sticks_spaces.png)
 
 Keep separate businesses in separate spaces.
 
-## 31. Archived Sticks
+## 32. Archived Sticks
 
-![Archived Sticks](screenshots/31-sticks_archived.png)
+![Archived Sticks](screenshots/32-sticks_archived.png)
 
 An archived Stick keeps its memory; bring it back any time.
 
-## 32. Board
+## 33. Board
 
-![Board](screenshots/32-sticks_board.png)
+![Board](screenshots/33-sticks_board.png)
 
 Every task by column; hold a card to move it.
 
-## 33. Notepad
+## 34. Notepad
 
-![Notepad](screenshots/33-sticks_notepad.png)
+![Notepad](screenshots/34-sticks_notepad.png)
 
 What a Stick keeps track of while it works.
 
-## 34. Activity
+## 35. Activity
 
-![Activity](screenshots/34-sticks_activity.png)
+![Activity](screenshots/35-sticks_activity.png)
 
 See what every Stick is doing right now.
 
-## 35. Usage
+## 36. Usage
 
-![Usage](screenshots/35-sticks_usage.png)
+![Usage](screenshots/36-sticks_usage.png)
 
 What your Sticks used this month.
 
-## 36. How it thinks
+## 37. How it thinks
 
-![How it thinks](screenshots/36-sticks_brain.png)
+![How it thinks](screenshots/37-sticks_brain.png)
 
 Pick the model each Stick thinks with.
