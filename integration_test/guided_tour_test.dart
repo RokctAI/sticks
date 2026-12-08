@@ -62,6 +62,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:sticks/main.dart' as app;
 
 import 'tour_steps.g.dart';
+import 'tour_vector.dart';
 
 void main() {
   final IntegrationTestWidgetsFlutterBinding binding =
@@ -143,6 +144,7 @@ Future<void> _runTour(WidgetTester tester) async {
       // screen (the capture script answers the marker within this
       // window).
       await _hold(3500);
+      await TourVector.record(tester, step.key);
       await _mark('TOUR_STEP_DONE:${step.key}');
     }
   }
