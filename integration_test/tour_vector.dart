@@ -28,7 +28,7 @@
 // Off unless the host sets `debug.tour.vector=1`, which
 // universal-guided-tour.yml does only on the Android phone leg of a repo
 // that ships integration_test/vector_svg.dart. Each screen is written to
-// the app's cache dir as tour_vector/<key>.vector.svg; the workflow pulls
+// the app's temp dir as tour_vector/<key>.vector.svg; the workflow pulls
 // them with `run-as` (the tour APK is a debug build), cuts the fonts down
 // with scripts/render/svg_fonts.py and commits them as
 // <output-dir>/svg/<key-with-dashes>.vector.svg.
@@ -82,7 +82,10 @@ class TourVector {
       )..paint(root);
       final String svg = await recorder.finish();
       _outDir.createSync(recursive: true);
-      File('${_outDir.path}/$key.vector.svg').writeAsStringSync(svg);
+      // Written whole, then renamed, so the host never copies half a file.
+      File('${_outDir.path}/$key.vector.svg.tmp')
+        ..writeAsStringSync(svg)
+        ..renameSync('${_outDir.path}/$key.vector.svg');
       debugPrint(
         'TOUR_VECTOR:$key:${recorder.vectorTexts} texts,'
         '${recorder.rasterFallbacks} bitmaps',
