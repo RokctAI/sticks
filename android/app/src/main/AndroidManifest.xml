@@ -11,6 +11,8 @@
     <uses-sdk
         tools:overrideLibrary="com.huawei.hms.flutter.hmsavailability"/>
     <!-- @sdk-android-permissions-start -->
+    <!-- In-app update of GitHub APK installs (ApkInstallBridge). One line on purpose: the release lane deletes it from the Play AppBundle. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
@@ -146,6 +148,16 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2"/>
+        <!-- Hands a downloaded update APK to the system installer (ApkInstallBridge). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.apkprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/apk_paths"/>
+        </provider>
         <!-- @sdk-android-application-start -->
         <activity-alias android:name=".RokctProductivityEntry" android:targetActivity=".MainActivity" android:exported="true"><meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme" /><intent-filter><action android:name="rokct.intent.action.PRODUCTIVITY" /><category android:name="android.intent.category.DEFAULT" /><data android:scheme="rokct" /></intent-filter></activity-alias>
         <activity android:name=".SessionHandoffActivity" android:exported="true" android:excludeFromRecents="true" android:noHistory="true" android:permission="rokct.permission.SESSION_HANDOFF" android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar"><intent-filter><action android:name="rokct.intent.action.SESSION_HANDOFF"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></activity>
