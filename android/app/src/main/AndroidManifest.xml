@@ -11,8 +11,6 @@
     <uses-sdk
         tools:overrideLibrary="com.huawei.hms.flutter.hmsavailability"/>
     <!-- @sdk-android-permissions-start -->
-    <!-- In-app update of GitHub APK installs (ApkInstallBridge). One line on purpose: the release lane deletes it from the Play AppBundle. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
