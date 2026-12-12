@@ -90,3 +90,6 @@ shell declares what it consumes in `composer.json` instead; do not add a
 - Commit in small, reviewable steps against `main`.
 - Keep `docs/spec.md` unedited — it is the accepted brief. New decisions go in
   `.rokct/decision_log.md`, new scope goes in new issues.
+
+## House rules (checked on every PR)
+PRs that break our standing rules are rejected (auto-merge bot and verifier). Rules and fixes: RokctAI/shared-workflows `scripts/house_rules/RULES.md`; this repo's settings: `.rokct/house-rules.json`.
