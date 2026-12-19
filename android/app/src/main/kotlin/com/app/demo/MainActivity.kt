@@ -88,7 +88,11 @@ class MainActivity: FlutterFragmentActivity() {
          * - AppChangesBridge (launch_sdk): install and uninstall events
          *   behind the `rokct.launch_sdk/app_changes` channel, so the
          *   launcher is told when its app list changes instead of asking.
+         * - SticksNotifyBridge (agent_sdk): Stick message notifications.
+         * - SticksLauncherBridge (agent_sdk): one press (open the phone's
+         *   assistant setting; holding the assistant button opens the last
+         *   Stick's chat), the home-screen widget and the launcher's answers.
          */
-        private val OPTIONAL_BRIDGES = listOf("DefaultHomeBridge", "AppChangesBridge", "SticksNotifyBridge")
+        private val OPTIONAL_BRIDGES = listOf("DefaultHomeBridge", "AppChangesBridge", "SticksNotifyBridge", "SticksLauncherBridge")
     }
 }

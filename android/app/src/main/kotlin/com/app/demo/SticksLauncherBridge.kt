@@ -47,6 +47,13 @@ object SticksLauncherBridge {
                     result.success(true)
                 }
                 "takeAnswers" -> result.success(takeAnswers(activity))
+                "launchAction" -> {
+                    // Read once: a later resume must not reopen the chat.
+                    val a = activity.intent?.action
+                    if (a == Intent.ACTION_ASSIST) activity.intent?.action = Intent.ACTION_MAIN
+                    result.success(a)
+                }
+                "openAssistSettings" -> result.success(openAssistSettings(activity))
                 "refreshWidget" -> {
                     SticksAskWidget.refresh(activity)
                     result.success(true)
@@ -54,6 +61,32 @@ object SticksLauncherBridge {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /**
+     * One press: opens the phone's own assistant setting, where Sticks is
+     * picked as the digital assistant app. Phones differ, so this walks a
+     * list until one screen opens: the assistant and voice input page
+     * (Pixel and most phones), then Default apps (which lists Digital
+     * assistant app), then Settings itself. False only when none opened.
+     */
+    private fun openAssistSettings(activity: Activity): Boolean {
+        val pages = listOf(
+            android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS,
+            android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
+            android.provider.Settings.ACTION_SETTINGS,
+        )
+        for (page in pages) {
+            try {
+                // No resolveActivity check first: Android 11's package
+                // visibility can hide Settings from it, so just try.
+                activity.startActivity(Intent(page))
+                return true
+            } catch (e: Exception) {
+                // This phone has no such page, or refused it: try the next.
+            }
+        }
+        return false
     }
 
     /** Sends [ask] (or a clear, when null) to every same-key launcher. */
