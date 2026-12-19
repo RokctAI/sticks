@@ -17,6 +17,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
@@ -64,6 +67,7 @@ object SticksNotifyBridge {
     private const val KEY_SESSION = "session"
     private const val KEY_WAITING = "waiting"
     private const val CHAT = "chat."
+    private const val SHORTCUT = "stick."
 
     /** Messages a chat notification keeps (newest last). */
     private const val KEEP = 8
@@ -206,8 +210,53 @@ object SticksNotifyBridge {
         }
     }
 
+    /**
+     * The status-bar icon: the app's white-on-transparent notification_icon
+     * (the same one its push notifications use). The launcher icon is in
+     * colour, and Android draws a colour icon as a flat shape, a plain ring
+     * (Ray, 2026-12-19: "lost notifications icons").
+     */
+    fun smallIcon(context: Context): Int {
+        val id = context.resources.getIdentifier("notification_icon", "drawable", context.packageName)
+        return if (id != 0) id else context.applicationInfo.icon
+    }
+
+    /**
+     * A long-lived shortcut for [stickId]'s chat, which makes its notification
+     * a conversation: the Stick's name heads it and the app logo shows large.
+     * Opening it opens the app. Returns its id, or null when it can't be made.
+     */
+    private fun conversation(context: Context, stickId: String, name: String, person: Person): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || name.isEmpty()) return null
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+        val id = SHORTCUT + stickId
+        return try {
+            val info = ShortcutInfoCompat.Builder(context, id)
+                .setShortLabel(name)
+                .setLongLived(true)
+                .setPerson(person)
+                .setIcon(IconCompat.createWithResource(context, context.applicationInfo.icon))
+                .setIntent(launch.setAction(Intent.ACTION_MAIN))
+                .build()
+            ShortcutManagerCompat.pushDynamicShortcut(context, info)
+            id
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     private fun addMessage(chat: JSONObject, text: String, mine: Boolean) {
         val all = chat.optJSONArray("messages") ?: JSONArray()
+        // The same message from the Stick again (the app saw it twice) is
+        // not a new line (Ray, 2026-12-19: one ask showed three times).
+        if (!mine) {
+            for (i in all.length() - 1 downTo 0) {
+                val m = all.getJSONObject(i)
+                if (m.optBoolean("mine")) continue
+                if (m.optString("text") == text) return
+                break
+            }
+        }
         all.put(JSONObject().put("text", text).put("at", System.currentTimeMillis()).put("mine", mine))
         val kept = JSONArray()
         for (i in maxOf(0, all.length() - KEEP) until all.length()) kept.put(all.get(i))
@@ -223,13 +272,18 @@ object SticksNotifyBridge {
     private fun post(context: Context, chat: JSONObject, alert: Boolean): Boolean {
         if (!allowed(context)) return false
         val stickId = chat.optString("stickId")
-        val icon = context.applicationInfo.icon
+        val icon = smallIcon(context)
         val me = Person.Builder().setName(chat.optString("you", "You")).build()
         val stick = Person.Builder().setName(chat.optString("sender")).setKey(stickId).build()
         val style = NotificationCompat.MessagingStyle(me)
         val title = chat.optString("title")
-        // An ask reads "Ada asks": that line heads the conversation.
-        if (title.isNotEmpty() && title != chat.optString("sender")) style.setConversationTitle(title)
+        // Each Stick is a conversation, as in Claude Duet: the phone shows the
+        // Sticks logo large with the small icon at its corner, and the header
+        // names the Stick, "Mandy · Sticks · now" (Ray, 2026-12-19). Without
+        // one (an older phone, no launch intent), an ask's "Ada asks" heads it.
+        val conversation = conversation(context, stickId, chat.optString("sender"), stick)
+        if (conversation == null && title.isNotEmpty() && title != chat.optString("sender")) style.setConversationTitle(title)
+        style.setGroupConversation(false)
         val messages = chat.optJSONArray("messages") ?: JSONArray()
         var last = ""
         for (i in 0 until messages.length()) {
@@ -259,6 +313,7 @@ object SticksNotifyBridge {
             .setVisibility(if (showWork) NotificationCompat.VISIBILITY_PUBLIC else NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(public)
             .apply {
+                if (conversation != null) setShortcutId(conversation)
                 if (open != null) setContentIntent(open)
                 chat.optString("note").takeIf { it.isNotEmpty() }?.let { setSubText(it) }
                 if (chat.optBoolean("canReply")) addAction(replyAction(context, chat))
@@ -293,7 +348,7 @@ object SticksNotifyBridge {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
         val pending = PendingIntent.getBroadcast(context, stickId.hashCode(), intent, flags)
-        return NotificationCompat.Action.Builder(context.applicationInfo.icon, chat.optString("replyLabel"), pending)
+        return NotificationCompat.Action.Builder(smallIcon(context), chat.optString("replyLabel"), pending)
             .addRemoteInput(input)
             .setAllowGeneratedReplies(false)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
@@ -395,11 +450,20 @@ object SticksNotifyBridge {
             if (args?.get("forget") == true) {
                 // Signed out: no Reply box is left to send under the next account.
                 val nm = NotificationManagerCompat.from(context)
+                val shortcuts = mutableListOf<String>()
                 for (k in prefs(context).all.keys) {
-                    if (k.startsWith(CHAT)) nm.cancel(NOTIFY_CHANNEL, k.removePrefix(CHAT).hashCode())
+                    if (k.startsWith(CHAT)) {
+                        nm.cancel(NOTIFY_CHANNEL, k.removePrefix(CHAT).hashCode())
+                        shortcuts.add(SHORTCUT + k.removePrefix(CHAT))
+                    }
                     if (k == KEY_WAITING || k.startsWith(CHAT)) edit.remove(k)
                 }
                 nm.cancel(SUMMARY, 0)
+                // The Sticks' conversations go too, so the next account sees none.
+                try {
+                    ShortcutManagerCompat.removeLongLivedShortcuts(context, shortcuts)
+                } catch (e: Exception) {
+                }
             }
         } else {
             val s = JSONObject().put("token", token)
@@ -442,7 +506,7 @@ object SticksNotifyBridge {
             nm.createNotificationChannel(NotificationChannel(WORK_CHANNEL, channelName, NotificationManager.IMPORTANCE_LOW))
         }
         val n = NotificationCompat.Builder(context, WORK_CHANNEL)
-            .setSmallIcon(context.applicationInfo.icon)
+            .setSmallIcon(smallIcon(context))
             .setContentTitle(title)
             .setContentText(body)
             .setOngoing(true)

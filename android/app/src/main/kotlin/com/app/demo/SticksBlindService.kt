@@ -50,7 +50,7 @@ class SticksBlindService : Service() {
             PendingIntent.getActivity(this, ID, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
         val n: Notification = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(applicationInfo.icon)
+            .setSmallIcon(SticksNotifyBridge.smallIcon(this))
             .setContentTitle(title)
             .setContentText(body)
             .setOngoing(true)
