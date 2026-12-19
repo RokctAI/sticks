@@ -40,3 +40,4 @@
 -keep,allowoptimization class **.DefaultHomeBridge { public *; }
 -keep,allowoptimization class **.AppChangesBridge { public *; }
 -keep,allowoptimization class **.SticksNotifyBridge { public *; }
+-keep,allowoptimization class **.SticksLauncherBridge { public *; }
