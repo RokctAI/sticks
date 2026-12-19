@@ -54,6 +54,7 @@ object SticksLauncherBridge {
                     result.success(a)
                 }
                 "openAssistSettings" -> result.success(openAssistSettings(activity))
+                "isAssistant" -> result.success(isAssistant(activity))
                 "refreshWidget" -> {
                     SticksAskWidget.refresh(activity)
                     result.success(true)
@@ -87,6 +88,26 @@ object SticksLauncherBridge {
             }
         }
         return false
+    }
+
+    /**
+     * True when Sticks is already the phone's digital assistant app, so
+     * blind mode's setup can skip one press or say it worked. Android 10 and
+     * up ask the role manager; older phones keep the choice in the
+     * "assistant" secure setting as a component name.
+     */
+    private fun isAssistant(context: Context): Boolean {
+        return try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                val roles = context.getSystemService(android.app.role.RoleManager::class.java)
+                roles?.isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT) == true
+            } else {
+                val v = android.provider.Settings.Secure.getString(context.contentResolver, "assistant") ?: ""
+                v.substringBefore('/') == context.packageName
+            }
+        } catch (e: Exception) {
+            false
+        }
     }
 
     /** Sends [ask] (or a clear, when null) to every same-key launcher. */
