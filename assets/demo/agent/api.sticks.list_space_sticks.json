@@ -1,0 +1,26 @@
+{
+  "$demo_select": {
+    "by": "payload.space",
+    "cases": {
+      "SPC-2": {
+        "sticks": [
+          {
+            "id": "lerato@southriver.rokct.ai",
+            "name": "Lerato",
+            "role": "Chief of staff",
+            "state": "working",
+            "mood": "glad",
+            "status_text": "Sorting this week's water orders",
+            "hours": "08:00-17:00",
+            "back_at": null,
+            "owns": ["Runs the business day to day"],
+            "look": {"shirt": "#2f8fbf", "hair": "bun", "hair_color": "#1e1a17"},
+            "open_confirms": 0,
+            "activity": []
+          }
+        ]
+      }
+    },
+    "default": {"sticks": []}
+  }
+}
