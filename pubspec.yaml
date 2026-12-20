@@ -24,6 +24,8 @@ dependencies:
     path: .rokct/cache/comms
   productivity_sdk:
     path: .rokct/cache/productivity
+  projects_sdk:
+    path: .rokct/cache/projects
   processing_sdk:
     path: .rokct/cache/processing
   telemetry_sdk:
