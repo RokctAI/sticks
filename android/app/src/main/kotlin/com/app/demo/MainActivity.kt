@@ -16,6 +16,9 @@ class MainActivity: FlutterFragmentActivity() {
         DeviceMemoryBridge.register(messenger, applicationContext)
         // Installs a downloaded update APK (base_sdk NewVersionSheet).
         ApkInstallBridge.register(messenger, this)
+        // Asks GitHub about twice a day and posts "<app> <version> is ready"
+        // while the app is closed (base_sdk NewVersionWatch, Ray 2026-12-20).
+        UpdateWatchBridge.register(messenger, this)
         // Restore Credentials (Zero-Tap Sign-In) plumbing. Needs an Activity,
         // not the application context: the credential provider shows system UI.
         RestoreCredentialBridge.register(messenger, this)
