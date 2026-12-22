@@ -32,6 +32,22 @@
     "android/app/src/main/res/values/strings.xml": {
       "template": "d4161c550e4a6acefcbda86b5cc8d2701d7cc78dac66b3bca10a5ffd20c37623",
       "why": "Sticks' own app name."
+    },
+    "android/app/src/main/kotlin/com/app/demo/SessionHandoffBridge.kt": {
+      "template": "dce4b6c62147bfce895c9cae5570b8c2c756229700fcfa2cd3dd2d08b43a53e0",
+      "why": "TEST BUILD ONLY: the app parts with this change are not merged yet."
+    },
+    "android/app/src/main/kotlin/com/app/demo/SessionHandoffActivity.kt": {
+      "template": "3dd6b0050246ca766c13321dbb5d98702040f24698ab734fb20e7614b6e7c1ac",
+      "why": "TEST BUILD ONLY: the app parts with this change are not merged yet."
+    },
+    "android/app/src/main/kotlin/com/app/demo/SticksLauncherBridge.kt": {
+      "template": "f27fbe9f8f0fbde29f7b61cb96a6d09d5a49a48c4def405b42c3367d2926ee4c",
+      "why": "TEST BUILD ONLY: the app parts with this change are not merged yet."
+    },
+    "android/app/src/main/kotlin/com/app/demo/SticksAskWidget.kt": {
+      "template": "ebd9421fd1e7fca9f1b1b41c7385d41bff14b2cf2aff80fd2b1c96a49670dbc4",
+      "why": "TEST BUILD ONLY: the app parts with this change are not merged yet."
     }
   }
 }

@@ -168,6 +168,7 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/apk_paths"/>
         </provider>
+        <receiver android:name=".SticksWidgetAnswerReceiver" android:exported="false" />
         <!-- @sdk-android-application-start -->
         <activity-alias android:name=".RokctProductivityEntry" android:targetActivity=".MainActivity" android:exported="true"><meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme" /><intent-filter><action android:name="rokct.intent.action.PRODUCTIVITY" /><category android:name="android.intent.category.DEFAULT" /><data android:scheme="rokct" /></intent-filter></activity-alias>
         <activity android:name=".SessionHandoffActivity" android:exported="true" android:excludeFromRecents="true" android:noHistory="true" android:permission="rokct.permission.SESSION_HANDOFF" android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar"><intent-filter><action android:name="rokct.intent.action.SESSION_HANDOFF"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></activity>
@@ -178,7 +179,6 @@
         <service android:name=".SticksConnectionService" android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE" android:exported="true"><intent-filter><action android:name="android.telecom.ConnectionService" /></intent-filter></service>
         <activity-alias android:name=".SticksLinkAlias" android:targetActivity=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="usesticks" android:host="link-workspace" /></intent-filter></activity-alias>
         <receiver android:name=".SticksReplyReceiver" android:exported="false" />
-        <receiver android:name=".SticksWidgetAnswerReceiver" android:exported="false" />
         <!-- @sdk-android-application-end -->
     </application>
 </manifest>
