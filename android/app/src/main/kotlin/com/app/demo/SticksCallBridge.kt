@@ -33,6 +33,9 @@ object SticksCallBridge {
         ch.setMethodCallHandler { call, result ->
             when (call.method) {
                 "start" -> result.success(start(activity, call.argument<String>("name") ?: "Sticks"))
+                // Whether the call's sound is on the loudspeaker, so a reply
+                // played into the call keeps that route.
+                "speaker" -> result.success(SticksConnectionService.onSpeaker)
                 "end" -> {
                     SticksConnectionService.endActive()
                     result.success(true)
