@@ -1,0 +1,14 @@
+# Temporary, on this branch only: draws the card for review (queue item 298). Never merged.
+name: Render Strip (queue item 298)
+on:
+  push:
+    branches: [rokct/project-thread-u33xsj]
+permissions: write-all
+jobs:
+  render:
+    uses: RokctAI/shared-workflows/.github/workflows/universal-render-strip.yml@main
+    secrets: inherit
+    with:
+      upload-renders: true
+      svg-dir: ''
+      retention-days: 7

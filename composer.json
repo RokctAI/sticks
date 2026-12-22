@@ -10,7 +10,7 @@
       "source": "git",
       "git": "https://github.com/RokctAI/agent",
       "path": "../agent/agent/dart",
-      "ref": "main",
+      "ref": "rokct/project-thread-u33xsj",
       "sha256": "84f411fc0af984d1f1ca87da296d7fb112656dfcf039356c43d7b82b5e549fe1",
       "_sha256_comment": "SHA-256 of agent/dart/install.py at agent@798de2da; required by the composer's unpinned-installer gate. Update when upstream install.py changes.",
       "_comment": "A Sticks app's home IS the team page (the Sticks, their task board and the confirm cards), so agent_sdk provides the entry page through its `app_type.sticks` flavor block (selected by .rokct/config/app_type = sticks; the customer, driver, launcher, manager, polaris and supacharge shells keep it a plain non-home SDK). Screens call only the api.sticks.* gateway cmds in /mnt/project-files/sticks/sticks-call-contract.md; no AI loop runs behind them yet.",

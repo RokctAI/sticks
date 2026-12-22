@@ -1,0 +1,12 @@
+{
+  "title": "Regular work offered when an app is connected",
+  "kicker": "queue item 298 - real render",
+  "lede": "The real chat screen with sample content, drawn by the app's own code.",
+  "fonts": "system",
+  "chips_default": false,
+  "frames": [
+    { "section": "Proposed", "caption": "two jobs - light", "status": "PROPOSED", "png": "offer_two_light.png", "rects": "offer_two_light.json" },
+    { "section": "Proposed", "caption": "one unticked - light", "status": "PROPOSED", "png": "offer_one_off_light.png", "rects": "offer_one_off_light.json" },
+    { "section": "Proposed", "caption": "one job - light", "status": "PROPOSED", "png": "offer_single_light.png", "rects": "offer_single_light.json" }
+  ]
+}
