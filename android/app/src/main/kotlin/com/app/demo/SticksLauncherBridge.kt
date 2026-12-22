@@ -17,7 +17,11 @@ import io.flutter.plugin.common.MethodChannel
  * explicit broadcast to each package whose receiver answers
  * [ACTION_ASK] and passes checkSignatures; the launcher's receiver is guarded
  * by the signature-level rokct.permission.SESSION_HANDOFF. The answer comes
- * back to [SticksAnswerReceiver], guarded by the same permission.
+ * back to [SticksAnswerReceiver], guarded by the same permission and by
+ * base_sdk's [SessionHandoffBridge.guardIsOurs]: Sticks does not define the
+ * permission itself, so it checks that an app with our key did (queue item
+ * 423). The answer from this app's own home-screen widget comes in through
+ * [SticksWidgetAnswerReceiver], which no other app can reach.
  *
  * Sticks has its own server and sign-in, so the launcher never calls it: the
  * answer is handed to Dart (StickNotifier), which answers through the Sticks
@@ -81,8 +85,16 @@ object SticksLauncherBridge {
         }
     }
 
-    /** Called by [SticksAnswerReceiver]: Dart now, or kept for later. */
-    fun deliver(context: Context, confirm: String, answer: String) {
+    /** An answer from one of the two receivers below. False when it holds none. */
+    fun received(context: Context, intent: Intent): Boolean {
+        val confirm = intent.getStringExtra("confirm") ?: return false
+        val answer = intent.getStringExtra("answer") ?: return false
+        deliver(context, confirm, answer)
+        return true
+    }
+
+    /** Dart now, or kept for later. */
+    private fun deliver(context: Context, confirm: String, answer: String) {
         val ch = channel
         if (ch != null) {
             android.os.Handler(android.os.Looper.getMainLooper()).post {
@@ -117,10 +129,16 @@ object SticksLauncherBridge {
 class SticksAnswerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != SticksLauncherBridge.ACTION_ANSWER) return
-        val confirm = intent.getStringExtra("confirm") ?: return
-        val answer = intent.getStringExtra("answer") ?: return
-        SticksLauncherBridge.deliver(context, confirm, answer)
-        // From this app's own home-screen widget: show the quiet line now.
-        if (intent.getBooleanExtra("fromWidget", false)) SticksAskWidget.answered(context)
+        if (!SessionHandoffBridge.guardIsOurs(context)) return
+        SticksLauncherBridge.received(context, intent)
+    }
+}
+
+/** The answer from this app's own home-screen widget ([SticksAskWidget]). Not exported. */
+class SticksWidgetAnswerReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != SticksLauncherBridge.ACTION_ANSWER) return
+        // Show the quiet line now.
+        if (SticksLauncherBridge.received(context, intent)) SticksAskWidget.answered(context)
     }
 }

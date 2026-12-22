@@ -16,7 +16,7 @@ import android.widget.RemoteViews
  * writes the words through the home_widget package into its
  * "HomeWidgetPreferences" store and asks for a redraw; all text arrives
  * already translated. Approve/Decline go to this app's own
- * SticksAnswerReceiver, the same path as the launcher's Bible card.
+ * SticksWidgetAnswerReceiver, and on from there as the launcher's Bible card.
  */
 class SticksAskWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -49,10 +49,9 @@ class SticksAskWidget : AppWidgetProvider() {
 
     private fun answer(context: Context, confirm: String, key: String, code: Int): PendingIntent {
         val intent = Intent(SticksLauncherBridge.ACTION_ANSWER)
-            .setComponent(ComponentName(context, SticksAnswerReceiver::class.java))
+            .setComponent(ComponentName(context, SticksWidgetAnswerReceiver::class.java))
             .putExtra("confirm", confirm)
             .putExtra("answer", key)
-            .putExtra("fromWidget", true)
         return PendingIntent.getBroadcast(context, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
