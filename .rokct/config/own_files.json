@@ -1,0 +1,37 @@
+{
+  "_comment": "Native files Sticks keeps its own version of. Every compose compares the rest with the SDKs and stops on an old copy. How it works: The-Rokct-Protocol core/utils/flutter/composer/README.md.",
+  "files": {
+    "android/app/src/main/AndroidManifest.xml": {
+      "template": "2b4780c1bfa6ddace629a2fc98cec94ca78be429ba8ca4fc7af56899ee2fd56c",
+      "why": "Holds the lines each composed SDK adds (permissions, activities, receivers) and Sticks' own link and assist entries. Known gap: the SESSION_HANDOFF permission and queries blocks are missing (agent queue item 423)."
+    },
+    "android/app/src/main/res/drawable-v21/background.png": {
+      "template": "295fab9f50067c7ce1188e2dfda95ca2fddf0d4bff7c6e44de437ac1ef2642ba",
+      "why": "Sticks' own start screen."
+    },
+    "android/app/src/main/res/drawable-v21/notification_icon.png": {
+      "template": "ae68180e3a6d2c969770454e2d4d7a1018952b011a8a36fbdbbc33d496ce318b",
+      "why": "Sticks' own logo."
+    },
+    "android/app/src/main/res/drawable/background.png": {
+      "template": "295fab9f50067c7ce1188e2dfda95ca2fddf0d4bff7c6e44de437ac1ef2642ba",
+      "why": "Sticks' own start screen."
+    },
+    "android/app/src/main/res/drawable/notification_icon.png": {
+      "template": "ae68180e3a6d2c969770454e2d4d7a1018952b011a8a36fbdbbc33d496ce318b",
+      "why": "Sticks' own logo."
+    },
+    "android/app/src/main/res/values-night/colors.xml": {
+      "template": "7326730b7ad77f27409c3fac1737606fdaa3ba7733e738775f174d78fe18d4f3",
+      "why": "Sticks' own colours, dark."
+    },
+    "android/app/src/main/res/values/colors.xml": {
+      "template": "2df44a6d08fd6b2c8e4824a712b8dbbbe0bcec6380693bfaad37c813574597c7",
+      "why": "Sticks' own colours."
+    },
+    "android/app/src/main/res/values/strings.xml": {
+      "template": "d4161c550e4a6acefcbda86b5cc8d2701d7cc78dac66b3bca10a5ffd20c37623",
+      "why": "Sticks' own app name."
+    }
+  }
+}
