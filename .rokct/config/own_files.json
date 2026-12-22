@@ -3,7 +3,7 @@
   "files": {
     "android/app/src/main/AndroidManifest.xml": {
       "template": "2b4780c1bfa6ddace629a2fc98cec94ca78be429ba8ca4fc7af56899ee2fd56c",
-      "why": "Holds the lines each composed SDK adds (permissions, activities, receivers) and Sticks' own link and assist entries. Known gap: the SESSION_HANDOFF permission and queries blocks are missing (agent queue item 417)."
+      "why": "Holds the lines each composed SDK adds (permissions, activities, receivers) and Sticks' own link and assist entries. Known gap: the SESSION_HANDOFF permission and queries blocks are missing (agent queue item 419)."
     },
     "android/app/src/main/res/drawable-v21/background.png": {
       "template": "295fab9f50067c7ce1188e2dfda95ca2fddf0d4bff7c6e44de437ac1ef2642ba",
