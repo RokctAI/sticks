@@ -39,5 +39,10 @@
 # `object` and a @JvmStatic register.
 -keep,allowoptimization class **.DefaultHomeBridge { public *; }
 -keep,allowoptimization class **.AppChangesBridge { public *; }
+-keep,allowoptimization class **.LauncherVerseWidgetBridge { public *; }
+-keep,allowoptimization class **.SticksCallBridge { public *; }
 -keep,allowoptimization class **.SticksNotifyBridge { public *; }
+-keep,allowoptimization class **.LauncherPhoneBridge { public *; }
 -keep,allowoptimization class **.SticksLauncherBridge { public *; }
+-keep,allowoptimization class **.LauncherStickBridge { public *; }
+-keep,allowoptimization class **.NotifyLook { public *; }
