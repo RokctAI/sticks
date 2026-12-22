@@ -39,7 +39,7 @@ void main() {
     final got = <Set<int>>[];
     await t.pumpWidget(MaterialApp(
         home: Scaffold(
-            body: SingleChildScrollView(child: RoutineOfferCard(offer: RoutineOffer.fromMap(_map)!, stickName: 'Thandi', onAnswer: got.add)))));
+            body: RoutineOfferCard(offer: RoutineOffer.fromMap(_map)!, stickName: 'Thandi', onAnswer: got.add))));
     expect(find.text('Gmail is connected. Should Thandi do this regularly?'), findsOneWidget);
     expect(find.text('I draft replies to new client emails.'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('sticks.chat.regular.start')));
@@ -56,5 +56,18 @@ void main() {
       {0},
       <int>{},
     ]);
+  });
+
+  testWidgets('on a short screen both answers stay in view and only the jobs scroll', (t) async {
+    await t.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                    width: 360,
+                    height: 300,
+                    child: RoutineOfferCard(offer: RoutineOffer.fromMap(_map)!, stickName: 'Thandi', onAnswer: (_) {}))))));
+    expect(t.takeException(), isNull);
+    expect(t.getBottomLeft(find.byKey(const ValueKey('sticks.chat.regular.not_now'))).dy, lessThan(300));
   });
 }
