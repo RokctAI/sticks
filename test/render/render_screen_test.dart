@@ -4,12 +4,14 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:agent_sdk/sticks.dart';
+import 'package:agent_sdk/src/sticks/domain/routine_offer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'load_package_fonts.dart';
+import 'routine_offer_unit.dart' as unit;
 
 final Directory _fixtures = () {
   for (final root in ['assets/demo/sticks', '.rokct/cache']) {
@@ -62,6 +64,18 @@ class _Data extends StickRepository {
       ];
 }
 
+class _Extras extends StickExtrasRepository implements RoutineOfferSource {
+  _Extras(super.call, this.offer);
+  final RoutineOffer offer;
+  @override
+  Future<RoutineOffer?> routineOffer(String stickId) async => stickId == _who ? offer : null;
+  @override
+  Future<void> answerRoutineOffer(String id, Set<int> start) async {}
+}
+
+const _enquiries = RoutineJob(name: 'Client enquiries', weekdays: [1, 2, 3, 4, 5], time: '09:00', what: 'I go through new client emails and draft a reply to each one for your yes.');
+const _recap = RoutineJob(name: 'Friday follow-ups', weekdays: [5], time: '15:00', what: 'I list the clients who have not answered us this week and draft a short reminder for each.');
+
 Future<void> _go(WidgetTester t) async {
   for (var i = 0; i < 12; i++) {
     await t.pump(const Duration(milliseconds: 300));
@@ -87,7 +101,7 @@ Future<void> _shot(WidgetTester t, String name) async {
   });
 }
 
-Future<void> _openChat(WidgetTester t) async {
+Future<void> _openChat(WidgetTester t, RoutineOffer offer) async {
   t.view.physicalSize = const Size(1170, 2532);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
@@ -101,7 +115,7 @@ Future<void> _openChat(WidgetTester t) async {
   });
   await t.pumpWidget(RepaintBoundary(
       key: _shotKey,
-      child: SticksApp(data: _Data(_call), themeMode: ThemeMode.light, prefs: SticksPrefs.memory())));
+      child: SticksApp(data: _Data(_call), extras: _Extras(_call, offer), themeMode: ThemeMode.light, prefs: SticksPrefs.memory())));
   await _go(t);
   final skip = find.text('Skip guide');
   if (skip.evaluate().isNotEmpty) {
@@ -113,9 +127,20 @@ Future<void> _openChat(WidgetTester t) async {
 }
 
 void main() {
-  testWidgets('main builds and the chat opens', (t) async {
-    await _openChat(t);
-    await _shot(t, 'main_chat_light');
+  // The card's own tests (agent `sticks_routine_offer_test.dart`), run here because this is where Flutter is.
+  unit.main();
+  testWidgets('two jobs, then one unticked', (t) async {
+    await _openChat(t, const RoutineOffer(id: 'o1', stickId: _who, app: 'Gmail', jobs: [_enquiries, _recap]));
+    await _shot(t, 'offer_two_light');
+    await t.tap(find.byKey(const ValueKey('sticks.chat.regular.job.1')));
+    await _go(t);
+    await _shot(t, 'offer_one_off_light');
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 30));
+  });
+  testWidgets('one job', (t) async {
+    await _openChat(t, const RoutineOffer(id: 'o2', stickId: _who, app: 'Gmail', jobs: [_enquiries]));
+    await _shot(t, 'offer_single_light');
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 30));
   });
