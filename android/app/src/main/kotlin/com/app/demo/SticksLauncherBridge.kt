@@ -47,66 +47,12 @@ object SticksLauncherBridge {
                     result.success(true)
                 }
                 "takeAnswers" -> result.success(takeAnswers(activity))
-                "launchAction" -> {
-                    // Read once: a later resume must not reopen the chat.
-                    val a = activity.intent?.action
-                    if (a == Intent.ACTION_ASSIST) activity.intent?.action = Intent.ACTION_MAIN
-                    result.success(a)
-                }
-                "openAssistSettings" -> result.success(openAssistSettings(activity))
-                "isAssistant" -> result.success(isAssistant(activity))
                 "refreshWidget" -> {
                     SticksAskWidget.refresh(activity)
                     result.success(true)
                 }
                 else -> result.notImplemented()
             }
-        }
-    }
-
-    /**
-     * One press: opens the phone's own assistant setting, where Sticks is
-     * picked as the digital assistant app. Phones differ, so this walks a
-     * list until one screen opens: the assistant and voice input page
-     * (Pixel and most phones), then Default apps (which lists Digital
-     * assistant app), then Settings itself. False only when none opened.
-     */
-    private fun openAssistSettings(activity: Activity): Boolean {
-        val pages = listOf(
-            android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS,
-            android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
-            android.provider.Settings.ACTION_SETTINGS,
-        )
-        for (page in pages) {
-            try {
-                // No resolveActivity check first: Android 11's package
-                // visibility can hide Settings from it, so just try.
-                activity.startActivity(Intent(page))
-                return true
-            } catch (e: Exception) {
-                // This phone has no such page, or refused it: try the next.
-            }
-        }
-        return false
-    }
-
-    /**
-     * True when Sticks is already the phone's digital assistant app, so
-     * blind mode's setup can skip one press or say it worked. Android 10 and
-     * up ask the role manager; older phones keep the choice in the
-     * "assistant" secure setting as a component name.
-     */
-    private fun isAssistant(context: Context): Boolean {
-        return try {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                val roles = context.getSystemService(android.app.role.RoleManager::class.java)
-                roles?.isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT) == true
-            } else {
-                val v = android.provider.Settings.Secure.getString(context.contentResolver, "assistant") ?: ""
-                v.substringBefore('/') == context.packageName
-            }
-        } catch (e: Exception) {
-            false
         }
     }
 
