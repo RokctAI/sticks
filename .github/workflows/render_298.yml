@@ -3,12 +3,22 @@ name: Render Strip (queue item 298)
 on:
   push:
     branches: [rokct/project-thread-u33xsj]
-permissions: write-all
+permissions:
+  contents: write
+  actions: read
 jobs:
-  render:
-    uses: RokctAI/shared-workflows/.github/workflows/universal-render-strip.yml@main
-    secrets: inherit
-    with:
-      upload-renders: true
-      svg-dir: ''
-      retention-days: 7
+  # The pictures of run 51012606372, kept on this branch so they can be read with git.
+  keep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: render-strip-renders
+          run-id: 51012606372
+          github-token: ${{ github.token }}
+          path: render-out
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add render-out && git commit -m "render: item 298 pictures [skip ci]" && git push
