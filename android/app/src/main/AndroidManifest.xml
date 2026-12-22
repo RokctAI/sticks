@@ -47,6 +47,17 @@
             <data
                 android:scheme="tel"/>
         </intent>
+        <!-- Lets this app see our other apps on the phone (Android 11+), such
+             as the Minilauncher: base_sdk's template has the same entry. This
+             app uses rokct.permission.SESSION_HANDOFF but does not define it,
+             on purpose: beside a copy of one of our apps with another key (a
+             debug build, a store's own signing) Android would refuse to
+             install or update an app that does. SessionHandoffBridge.guardIsOurs
+             checks whose permission it is instead (agent queue item 423). -->
+        <intent>
+            <action
+                android:name="rokct.intent.action.SESSION_HANDOFF"/>
+        </intent>
     </queries>
     <!-- Backup / device-transfer policy. allowBackup stays true so the app
          still restores, but res/xml/data_extraction_rules.xml (API 31+) and
@@ -167,6 +178,7 @@
         <service android:name=".SticksConnectionService" android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE" android:exported="true"><intent-filter><action android:name="android.telecom.ConnectionService" /></intent-filter></service>
         <activity-alias android:name=".SticksLinkAlias" android:targetActivity=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="usesticks" android:host="link-workspace" /></intent-filter></activity-alias>
         <receiver android:name=".SticksReplyReceiver" android:exported="false" />
+        <receiver android:name=".SticksWidgetAnswerReceiver" android:exported="false" />
         <!-- @sdk-android-application-end -->
     </application>
 </manifest>
