@@ -33,8 +33,14 @@ object SticksLauncherBridge {
     private const val CHANNEL = "rokct.agent_sdk/sticks_launcher"
     const val ACTION_ASK = "rokct.intent.action.STICK_ASK"
     const val ACTION_ANSWER = "rokct.intent.action.STICK_ANSWER"
+    /** The owner tapped the card: open that ask (Ray, 2026-12-23). */
+    const val ACTION_OPEN = "rokct.intent.action.STICK_OPEN"
     const val PERMISSION = "rokct.permission.SESSION_HANDOFF"
     const val PREFS = "sticks_launcher_answers"
+    private const val OPEN_PREFS = "sticks_launcher_open"
+
+    /** A tap counts this long; after it, Sticks opens where it was. */
+    private const val OPEN_FOR_MS = 60_000L
 
     @Volatile
     private var channel: MethodChannel? = null
@@ -51,6 +57,7 @@ object SticksLauncherBridge {
                     result.success(true)
                 }
                 "takeAnswers" -> result.success(takeAnswers(activity))
+                "takeOpen" -> result.success(takeOpen(activity))
                 "refreshWidget" -> {
                     SticksAskWidget.refresh(activity)
                     result.success(true)
@@ -93,6 +100,31 @@ object SticksLauncherBridge {
         return true
     }
 
+    /**
+     * The ask to open, kept until Sticks asks for it: the launcher starts
+     * Sticks right after this, and either may come first. When Dart runs it is
+     * told, and takes it the same way.
+     */
+    fun opened(context: Context, intent: Intent) {
+        val stickId = intent.getStringExtra("stickId") ?: return
+        context.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE).edit().clear()
+            .putString("stickId", stickId)
+            .putString("confirm", intent.getStringExtra("confirm") ?: "")
+            .putLong("at", System.currentTimeMillis())
+            .apply()
+        val ch = channel ?: return
+        android.os.Handler(android.os.Looper.getMainLooper()).post { ch.invokeMethod("open", null) }
+    }
+
+    private fun takeOpen(context: Context): Map<String, String>? {
+        val prefs = context.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE)
+        val stickId = prefs.getString("stickId", null) ?: return null
+        val confirm = prefs.getString("confirm", "") ?: ""
+        val age = System.currentTimeMillis() - prefs.getLong("at", 0)
+        prefs.edit().clear().apply()
+        return if (age in 0..OPEN_FOR_MS) mapOf("stickId" to stickId, "confirm" to confirm) else null
+    }
+
     /** Dart now, or kept for later. */
     private fun deliver(context: Context, confirm: String, answer: String) {
         val ch = channel
@@ -125,12 +157,14 @@ object SticksLauncherBridge {
     }
 }
 
-/** The launcher's answer to a Stick's ask (see [SticksLauncherBridge]). */
+/** The launcher's answer to a Stick's ask, or a tap on it (see [SticksLauncherBridge]). */
 class SticksAnswerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != SticksLauncherBridge.ACTION_ANSWER) return
         if (!SessionHandoffBridge.guardIsOurs(context)) return
-        SticksLauncherBridge.received(context, intent)
+        when (intent.action) {
+            SticksLauncherBridge.ACTION_ANSWER -> SticksLauncherBridge.received(context, intent)
+            SticksLauncherBridge.ACTION_OPEN -> SticksLauncherBridge.opened(context, intent)
+        }
     }
 }
 
