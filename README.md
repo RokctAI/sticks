@@ -19,8 +19,8 @@ tour run, so new screens appear here automatically.
 | ![Sticks Stick][s07] | ![Sticks Task][s08] | ![Sticks Ask][s09] |
 | **Sticks Give** | **Sticks Profile** | **Sticks Hire** |
 | ![Sticks Give][s10] | ![Sticks Profile][s11] | ![Sticks Hire][s12] |
-| **Sticks Setup** | **Sticks Inbox** | **Sticks Calls** |
-| ![Sticks Setup][s13] | ![Sticks Inbox][s14] | ![Sticks Calls][s15] |
+| **Sticks Setup** | **Sticks Inbox** | **Sticks Phone** |
+| ![Sticks Setup][s13] | ![Sticks Inbox][s14] | ![Sticks Phone][s15] |
 | **Sticks Talk** | **Sticks Report** | **Sticks Lock** |
 | ![Sticks Talk][s16] | ![Sticks Report][s17] | ![Sticks Lock][s18] |
 | **Sticks Routines** | **Sticks Routine** | **Sticks Memory** |
@@ -49,7 +49,7 @@ with walkthrough videos alongside it in [`marketing/tour/`](marketing/tour).
 [s12]: marketing/tour/store/12-sticks_hire.png
 [s13]: marketing/tour/store/13-sticks_setup.png
 [s14]: marketing/tour/store/14-sticks_inbox.png
-[s15]: marketing/tour/store/15-sticks_calls.png
+[s15]: marketing/tour/store/15-sticks_phone.png
 [s16]: marketing/tour/store/16-sticks_talk.png
 [s17]: marketing/tour/store/17-sticks_report.png
 [s18]: marketing/tour/store/18-sticks_lock.png

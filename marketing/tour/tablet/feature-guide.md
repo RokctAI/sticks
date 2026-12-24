@@ -90,11 +90,11 @@ Setup takes a few plain answers - name the work, then the Stick is ready.
 
 Everything the team needs from you lands in one inbox.
 
-## 15. Calls
+## 15. Phone
 
-![Calls](screenshots/15-sticks_calls.png)
+![Phone](screenshots/15-sticks_phone.png)
 
-Your Sticks call you when a decision is needed, and the call is logged here.
+Call a customer or anybody in your contacts. It goes out through your own phone.
 
 ## 16. Talk to the team
 
