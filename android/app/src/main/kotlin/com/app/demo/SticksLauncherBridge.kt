@@ -35,9 +35,15 @@ object SticksLauncherBridge {
     const val ACTION_ANSWER = "rokct.intent.action.STICK_ANSWER"
     /** The owner tapped the card: open that ask (Ray, 2026-12-23). */
     const val ACTION_OPEN = "rokct.intent.action.STICK_OPEN"
+    /**
+     * The launcher's phone button: open the dialer, with "number" filled in when it has one (Ray, 2026-12-24: "It will
+     * open dialer in sticks"). An app that answers this action has the dialer; the launcher asks the phone which do.
+     */
+    const val ACTION_DIAL = "rokct.intent.action.STICK_DIAL"
     const val PERMISSION = "rokct.permission.SESSION_HANDOFF"
     const val PREFS = "sticks_launcher_answers"
     private const val OPEN_PREFS = "sticks_launcher_open"
+    private val OPEN_KEYS = listOf("stickId", "confirm", "dial")
 
     /** A tap counts this long; after it, Sticks opens where it was. */
     private const val OPEN_FOR_MS = 60_000L
@@ -101,16 +107,19 @@ object SticksLauncherBridge {
     }
 
     /**
-     * The ask to open, kept until Sticks asks for it: the launcher starts
-     * Sticks right after this, and either may come first. When Dart runs it is
-     * told, and takes it the same way.
+     * What to open, an ask or the dialer, kept until Sticks asks for it: the
+     * launcher starts Sticks right after this, and either may come first. When
+     * Dart runs it is told, and takes it the same way.
      */
     fun opened(context: Context, intent: Intent) {
-        val stickId = intent.getStringExtra("stickId") ?: return
-        context.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE).edit().clear()
-            .putString("stickId", stickId)
-            .putString("confirm", intent.getStringExtra("confirm") ?: "")
-            .putLong("at", System.currentTimeMillis())
+        val edit = context.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE).edit().clear()
+        if (intent.action == ACTION_DIAL) {
+            edit.putString("dial", intent.getStringExtra("number") ?: "")
+        } else {
+            edit.putString("stickId", intent.getStringExtra("stickId") ?: return)
+                .putString("confirm", intent.getStringExtra("confirm") ?: "")
+        }
+        edit.putLong("at", System.currentTimeMillis())
             .apply()
         val ch = channel ?: return
         android.os.Handler(android.os.Looper.getMainLooper()).post { ch.invokeMethod("open", null) }
@@ -118,11 +127,11 @@ object SticksLauncherBridge {
 
     private fun takeOpen(context: Context): Map<String, String>? {
         val prefs = context.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE)
-        val stickId = prefs.getString("stickId", null) ?: return null
-        val confirm = prefs.getString("confirm", "") ?: ""
+        val what = OPEN_KEYS.mapNotNull { k -> prefs.getString(k, null)?.let { k to it } }.toMap()
+        if (what.isEmpty()) return null
         val age = System.currentTimeMillis() - prefs.getLong("at", 0)
         prefs.edit().clear().apply()
-        return if (age in 0..OPEN_FOR_MS) mapOf("stickId" to stickId, "confirm" to confirm) else null
+        return if (age in 0..OPEN_FOR_MS) what else null
     }
 
     /** Dart now, or kept for later. */
@@ -163,7 +172,7 @@ class SticksAnswerReceiver : BroadcastReceiver() {
         if (!SessionHandoffBridge.guardIsOurs(context)) return
         when (intent.action) {
             SticksLauncherBridge.ACTION_ANSWER -> SticksLauncherBridge.received(context, intent)
-            SticksLauncherBridge.ACTION_OPEN -> SticksLauncherBridge.opened(context, intent)
+            SticksLauncherBridge.ACTION_OPEN, SticksLauncherBridge.ACTION_DIAL -> SticksLauncherBridge.opened(context, intent)
         }
     }
 }
