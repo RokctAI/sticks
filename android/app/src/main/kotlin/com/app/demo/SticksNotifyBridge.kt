@@ -10,10 +10,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.StyleSpan
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -161,6 +165,7 @@ object SticksNotifyBridge {
                         you = call.argument<String>("you") ?: "You",
                         notSent = call.argument<String>("notSent") ?: "",
                         decide = call.argument<Map<String, Any>>("decide"),
+                        bold = call.argument<Boolean>("bold") ?: false,
                     ),
                 )
                 "session" -> {
@@ -237,6 +242,7 @@ object SticksNotifyBridge {
         you: String,
         notSent: String,
         decide: Map<String, Any>?,
+        bold: Boolean,
     ): Boolean {
         if (!allowed(context)) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -260,7 +266,7 @@ object SticksNotifyBridge {
             .remove("note")
         // The buttons are for the newest thing it says: a message that asks nothing takes an older question's away.
         if (decide == null) chat.remove("decide") else chat.put("decide", JSONObject(decide))
-        addMessage(chat, body, mine = false)
+        addMessage(chat, body, mine = false, bold = bold)
         saveChat(context, stickId, chat)
         return post(context, chat, alert = true)
     }
@@ -287,7 +293,7 @@ object SticksNotifyBridge {
     private fun conversation(context: Context, stickId: String, name: String, person: Person): String? =
         NotifyLook.conversation(context, SHORTCUT + stickId, name, person)
 
-    private fun addMessage(chat: JSONObject, text: String, mine: Boolean) {
+    private fun addMessage(chat: JSONObject, text: String, mine: Boolean, bold: Boolean = false) {
         val all = chat.optJSONArray("messages") ?: JSONArray()
         // The same message from the Stick again (the app saw it twice) is
         // not a new line (Ray, 2026-12-19: one ask showed three times).
@@ -299,7 +305,7 @@ object SticksNotifyBridge {
                 break
             }
         }
-        all.put(JSONObject().put("text", text).put("at", System.currentTimeMillis()).put("mine", mine))
+        all.put(JSONObject().put("text", text).put("at", System.currentTimeMillis()).put("mine", mine).put("bold", bold))
         val kept = JSONArray()
         for (i in maxOf(0, all.length() - KEEP) until all.length()) kept.put(all.get(i))
         chat.put("messages", kept)
@@ -335,7 +341,7 @@ object SticksNotifyBridge {
             val m = messages.getJSONObject(i)
             last = m.optString("text")
             val from = if (m.optBoolean("mine")) null else if (m.optBoolean("app")) app else stick
-            style.addMessage(last, m.optLong("at"), from)
+            style.addMessage(if (m.optBoolean("bold")) firstLineBold(last) else last, m.optLong("at"), from)
         }
         val decide = chat.optJSONObject("decide")
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
@@ -376,7 +382,8 @@ object SticksNotifyBridge {
                         addAction(NotificationCompat.Action.Builder(icon, decide.optString("open"), open).build())
                     }
                 }
-                if (chat.optBoolean("canReply")) addAction(replyAction(context, chat))
+                // One that has to be read in the app first is opened, not answered from here.
+                if (chat.optBoolean("canReply") && (decide == null || decide.has("seal"))) addAction(replyAction(context, chat))
             }
             .build()
         val summary = NotificationCompat.Builder(context, NOTIFY_CHANNEL)
@@ -396,6 +403,11 @@ object SticksNotifyBridge {
         } catch (e: SecurityException) {
             false
         }
+    }
+
+    /** The money stands out in the morning result. */
+    private fun firstLineBold(text: String): CharSequence = SpannableString(text).apply {
+        setSpan(StyleSpan(Typeface.BOLD), 0, text.substringBefore('\n').length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
     private fun replyAction(context: Context, chat: JSONObject): NotificationCompat.Action {
