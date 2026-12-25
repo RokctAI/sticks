@@ -180,6 +180,8 @@
         <service android:name=".SticksBlindService" android:foregroundServiceType="microphone" android:exported="false" />
         <service android:name=".SticksConnectionService" android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE" android:exported="true"><intent-filter><action android:name="android.telecom.ConnectionService" /></intent-filter></service>
         <activity-alias android:name=".SticksLinkAlias" android:targetActivity=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="usesticks" android:host="link-workspace" /></intent-filter></activity-alias>
+        <receiver android:name=".SticksDecideReceiver" android:exported="false" />
+        <receiver android:name=".SticksMorningReceiver" android:exported="false" />
         <receiver android:name=".SticksReplyReceiver" android:exported="false" />
         <receiver android:name=".SticksWidgetAnswerReceiver" android:exported="false" />
         <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /><action android:name="android.intent.action.QUICKBOOT_POWERON" /><action android:name="com.htc.intent.action.QUICKBOOT_POWERON" /></intent-filter></receiver>
