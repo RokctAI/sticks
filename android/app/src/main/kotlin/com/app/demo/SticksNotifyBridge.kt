@@ -2,6 +2,7 @@ package com.app.demo
 
 import android.Manifest
 import android.app.Activity
+import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -9,12 +10,18 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Typeface
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.StyleSpan
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.OnNewIntentProvider
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
 import io.flutter.plugin.common.BinaryMessenger
@@ -58,11 +65,18 @@ object SticksNotifyBridge {
     internal const val ACTION_REPLY = "rokct.intent.action.STICK_REPLY"
     internal const val REPLY_KEY = "sticks_reply_text"
     internal const val EXTRA_STICK = "stickId"
+    internal const val ACTION_APPROVE = "rokct.intent.action.STICK_APPROVE"
+    internal const val ACTION_DECLINE = "rokct.intent.action.STICK_DECLINE"
+    internal const val EXTRA_MESSAGE = "message"
+
+    /** On the launch intent of a question's notification: the Stick whose question to open. */
+    internal const val EXTRA_OPEN_ASK = "rokct.agent_sdk.open_ask"
 
     /** The app's own private store: the session, each chat and the answers waiting. */
     private const val PREFS = "sticks_reply"
     private const val KEY_SESSION = "session"
     private const val KEY_WAITING = "waiting"
+    private const val KEY_DECISIONS = "decisions"
     private const val CHAT = "chat."
     private const val SHORTCUT = "stick."
 
@@ -75,15 +89,69 @@ object SticksNotifyBridge {
 
     @JvmStatic
     fun register(messenger: BinaryMessenger, activity: Activity) {
-        val ch = MethodChannel(messenger, CHANNEL)
+        // The app is open: it looks for itself.
+        SticksNotes.stop()
+        val ch = attach(messenger, activity, activity) {}
         live = ch
         SticksMeetingBridge.register(messenger, activity)
+        openedFrom(activity, activity.intent)
+        (activity as? OnNewIntentProvider)?.addOnNewIntentListener { openedFrom(activity, it) }
+        // Its screen closed for good: from then on [SticksNotes] looks.
+        activity.application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityDestroyed(a: Activity) {
+                if (a !== activity) return
+                if (live === ch) live = null
+                activity.application.unregisterActivityLifecycleCallbacks(this)
+            }
+
+            override fun onActivityCreated(a: Activity, b: Bundle?) {}
+            override fun onActivityStarted(a: Activity) {}
+            override fun onActivityResumed(a: Activity) {}
+            override fun onActivityPaused(a: Activity) {}
+            override fun onActivityStopped(a: Activity) {}
+            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
+        })
+    }
+
+    /** A question's notification was tapped: the app opens that question. */
+    private fun openedFrom(context: Context, intent: Intent?) {
+        val stickId = intent?.getStringExtra(EXTRA_OPEN_ASK) ?: return
+        // Opened again from the list of recent apps: that tap is old.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.removeExtra(EXTRA_OPEN_ASK)
+        SticksLauncherBridge.opened(context, Intent(SticksLauncherBridge.ACTION_OPEN).putExtra("stickId", stickId))
+    }
+
+    /**
+     * Answers the app's side of the channel: [activity] while the app is open, null for the short look [SticksNotes] starts
+     * while it is closed, which calls [done] when it has finished.
+     */
+    internal fun attach(messenger: BinaryMessenger, context: Context, activity: Activity?, done: () -> Unit): MethodChannel {
+        val ch = MethodChannel(messenger, CHANNEL)
         ch.setMethodCallHandler { call, result ->
             when (call.method) {
-                "ask" -> result.success(ask(activity))
+                "lookDone" -> {
+                    result.success(true)
+                    done()
+                }
+                "takeDecisions" -> result.success(takeDecisions(context))
+                "decided" -> {
+                    decided(
+                        context,
+                        call.argument<String>("stickId") ?: "",
+                        call.argument<String>("message") ?: "",
+                        call.argument<String>("said") ?: "",
+                    )
+                    result.success(true)
+                }
+                "morningDone" -> {
+                    SticksNotes.morningDone(context, call.argument<String>("day") ?: "")
+                    result.success(true)
+                }
+                "ask" -> result.success(activity != null && ask(activity))
                 "show" -> result.success(
                     show(
-                        activity,
+                        context,
                         stickId = call.argument<String>("stickId") ?: (call.argument<String>("id") ?: "").substringBefore('|'),
                         sender = call.argument<String>("sender") ?: (call.argument<String>("publicTitle") ?: ""),
                         title = call.argument<String>("title") ?: "",
@@ -97,20 +165,22 @@ object SticksNotifyBridge {
                         replyHint = call.argument<String>("replyHint") ?: "Reply",
                         you = call.argument<String>("you") ?: "You",
                         notSent = call.argument<String>("notSent") ?: "",
+                        decide = call.argument<Map<String, Any>>("decide"),
+                        bold = call.argument<Boolean>("bold") ?: false,
                     ),
                 )
                 "session" -> {
-                    saveSession(activity, call.arguments as? Map<*, *>)
+                    saveSession(context, call.arguments as? Map<*, *>)
                     result.success(true)
                 }
-                "takeReplies" -> result.success(takeReplies(activity))
+                "takeReplies" -> result.success(takeReplies(context))
                 "replySent" -> {
-                    replySent(activity, call.argument<String>("stickId") ?: "")
+                    replySent(context, call.argument<String>("stickId") ?: "")
                     result.success(true)
                 }
                 "working" -> result.success(
                     working(
-                        activity,
+                        context,
                         id = call.argument<String>("id") ?: "",
                         title = call.argument<String>("title") ?: "",
                         body = call.argument<String>("body") ?: "",
@@ -119,7 +189,7 @@ object SticksNotifyBridge {
                 )
                 "blindOn" -> {
                     SticksBlindService.start(
-                        activity,
+                        context,
                         call.argument<String>("title") ?: "Sticks",
                         call.argument<String>("body") ?: "",
                         call.argument<String>("channelName") ?: "Blind mode",
@@ -127,12 +197,12 @@ object SticksNotifyBridge {
                     result.success(true)
                 }
                 "blindOff" -> {
-                    SticksBlindService.stop(activity)
+                    SticksBlindService.stop(context)
                     result.success(true)
                 }
                 "clear" -> {
                     val id = call.argument<String>("id") ?: ""
-                    val nm = NotificationManagerCompat.from(activity)
+                    val nm = NotificationManagerCompat.from(context)
                     nm.cancel(NOTIFY_CHANNEL, id.hashCode())
                     nm.cancel(WORK_CHANNEL, id.hashCode())
                     result.success(true)
@@ -140,6 +210,7 @@ object SticksNotifyBridge {
                 else -> result.notImplemented()
             }
         }
+        return ch
     }
 
     /** Android 13+ needs the owner's yes before any notification shows. */
@@ -171,6 +242,8 @@ object SticksNotifyBridge {
         replyHint: String,
         you: String,
         notSent: String,
+        decide: Map<String, Any>?,
+        bold: Boolean,
     ): Boolean {
         if (!allowed(context)) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -192,7 +265,9 @@ object SticksNotifyBridge {
             .put("you", you)
             .put("notSent", notSent)
             .remove("note")
-        addMessage(chat, body, mine = false)
+        // The buttons are for the newest thing it says: a message that asks nothing takes an older question's away.
+        if (decide == null) chat.remove("decide") else chat.put("decide", JSONObject(decide))
+        addMessage(chat, body, mine = false, bold = bold)
         saveChat(context, stickId, chat)
         return post(context, chat, alert = true)
     }
@@ -219,7 +294,7 @@ object SticksNotifyBridge {
     private fun conversation(context: Context, stickId: String, name: String, person: Person): String? =
         NotifyLook.conversation(context, SHORTCUT + stickId, name, person)
 
-    private fun addMessage(chat: JSONObject, text: String, mine: Boolean) {
+    private fun addMessage(chat: JSONObject, text: String, mine: Boolean, bold: Boolean = false) {
         val all = chat.optJSONArray("messages") ?: JSONArray()
         // The same message from the Stick again (the app saw it twice) is
         // not a new line (Ray, 2026-12-19: one ask showed three times).
@@ -231,7 +306,7 @@ object SticksNotifyBridge {
                 break
             }
         }
-        all.put(JSONObject().put("text", text).put("at", System.currentTimeMillis()).put("mine", mine))
+        all.put(JSONObject().put("text", text).put("at", System.currentTimeMillis()).put("mine", mine).put("bold", bold))
         val kept = JSONArray()
         for (i in maxOf(0, all.length() - KEEP) until all.length()) kept.put(all.get(i))
         chat.put("messages", kept)
@@ -249,6 +324,8 @@ object SticksNotifyBridge {
         val icon = smallIcon(context)
         val me = Person.Builder().setName(chat.optString("you", "You")).build()
         val stick = Person.Builder().setName(chat.optString("sender")).setKey(stickId).build()
+        // What became of a tap is the app's word, not the Stick's.
+        val app = Person.Builder().setName(context.applicationInfo.loadLabel(context.packageManager)).setKey("app").build()
         val style = NotificationCompat.MessagingStyle(me)
         val title = chat.optString("title")
         // Each Stick is a conversation, in the look every app shares (comms_sdk
@@ -264,9 +341,16 @@ object SticksNotifyBridge {
         for (i in 0 until messages.length()) {
             val m = messages.getJSONObject(i)
             last = m.optString("text")
-            style.addMessage(last, m.optLong("at"), if (m.optBoolean("mine")) null else stick)
+            val from = if (m.optBoolean("mine")) null else if (m.optBoolean("app")) app else stick
+            style.addMessage(if (m.optBoolean("bold")) firstLineBold(last) else last, m.optLong("at"), from)
         }
+        val decide = chat.optJSONObject("decide")
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+            // A question opens as itself (SticksLauncherBridge.takeOpen).
+            if (decide != null) {
+                it.putExtra(EXTRA_OPEN_ASK, stickId)
+                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
             PendingIntent.getActivity(context, stickId.hashCode(), it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
         val public = NotificationCompat.Builder(context, NOTIFY_CHANNEL)
@@ -291,7 +375,16 @@ object SticksNotifyBridge {
                 if (conversation != null) setShortcutId(conversation)
                 if (open != null) setContentIntent(open)
                 chat.optString("note").takeIf { it.isNotEmpty() }?.let { setSubText(it) }
-                if (chat.optBoolean("canReply")) addAction(replyAction(context, chat))
+                if (decide != null) {
+                    if (decide.has("seal")) {
+                        addAction(decideAction(context, stickId, decide.optString("approve"), decide.optString("message"), yes = true))
+                        addAction(decideAction(context, stickId, decide.optString("decline"), decide.optString("message"), yes = false))
+                    } else if (open != null) {
+                        addAction(NotificationCompat.Action.Builder(icon, decide.optString("open"), open).build())
+                    }
+                }
+                // One that has to be read in the app first is opened, not answered from here.
+                if (chat.optBoolean("canReply") && (decide == null || decide.has("seal"))) addAction(replyAction(context, chat))
             }
             .build()
         val summary = NotificationCompat.Builder(context, NOTIFY_CHANNEL)
@@ -313,6 +406,11 @@ object SticksNotifyBridge {
         }
     }
 
+    /** The money stands out in the morning result. */
+    private fun firstLineBold(text: String): CharSequence = SpannableString(text).apply {
+        setSpan(StyleSpan(Typeface.BOLD), 0, text.substringBefore('\n').length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+
     private fun replyAction(context: Context, chat: JSONObject): NotificationCompat.Action {
         val stickId = chat.optString("stickId")
         val input = RemoteInput.Builder(REPLY_KEY).setLabel(chat.optString("replyHint")).build()
@@ -329,6 +427,114 @@ object SticksNotifyBridge {
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
             .setShowsUserInterface(false)
             .build()
+    }
+
+    // ---- Approve and Decline (Ray 2026-12-25: "Yes, build all three") -----
+
+    /**
+     * On a locked phone a tap first asks for the unlock: Android 12 and newer do that themselves, [decide] looks on older
+     * ones. The server gives the button only for a question that is shown whole here.
+     */
+    private fun decideAction(context: Context, stickId: String, label: String, message: String, yes: Boolean): NotificationCompat.Action {
+        val intent = Intent(context, SticksDecideReceiver::class.java)
+            .setAction(if (yes) ACTION_APPROVE else ACTION_DECLINE)
+            .putExtra(EXTRA_STICK, stickId)
+            .putExtra(EXTRA_MESSAGE, message)
+        val pending = PendingIntent.getBroadcast(context, stickId.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return NotificationCompat.Action.Builder(smallIcon(context), label, pending)
+            .setAuthenticationRequired(true)
+            .setShowsUserInterface(false)
+            .build()
+    }
+
+    /** One tap: kept, the buttons go, and the app sends it, open or not. */
+    internal fun decide(context: Context, stickId: String, message: String, yes: Boolean) {
+        val chat = loadChat(context, stickId) ?: return
+        val decide = chat.optJSONObject("decide") ?: return
+        // A newer question took its place: the tap was for the one before.
+        if (decide.optString("message") != message || !decide.has("seal")) return
+        val guard = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && guard?.isDeviceLocked == true) {
+            chat.put("note", decide.optString("unlock"))
+            post(context, chat, alert = false)
+            return
+        }
+        keepDecision(context, stickId, message, decide.optString("seal"), yes)
+        chat.remove("decide")
+        chat.put("note", decide.optString("sending"))
+        saveChat(context, stickId, chat)
+        post(context, chat, alert = false)
+        val ch = live
+        if (ch == null) {
+            SticksNotes.now(context)
+            return
+        }
+        Handler(Looper.getMainLooper()).post {
+            ch.invokeMethod(
+                "decisionWaiting",
+                null,
+                object : MethodChannel.Result {
+                    override fun success(r: Any?) {}
+                    override fun error(c: String, m: String?, d: Any?) = SticksNotes.now(context)
+                    override fun notImplemented() = SticksNotes.now(context)
+                },
+            )
+        }
+    }
+
+    /** The app's word on a tap: "You approved this", or why nothing went out. */
+    private fun decided(context: Context, stickId: String, message: String, said: String) {
+        val chat = loadChat(context, stickId) ?: return
+        // A newer question keeps its buttons.
+        if (chat.optJSONObject("decide")?.optString("message") == message) chat.remove("decide")
+        chat.remove("note")
+        val all = chat.optJSONArray("messages") ?: JSONArray()
+        all.put(JSONObject().put("text", said).put("at", System.currentTimeMillis()).put("mine", false).put("app", true))
+        chat.put("messages", all)
+        saveChat(context, stickId, chat)
+        if (showing(context, stickId)) post(context, chat, alert = false)
+    }
+
+    @Synchronized
+    private fun keepDecision(context: Context, stickId: String, message: String, seal: String, yes: Boolean) {
+        val all = prefs(context).getString(KEY_DECISIONS, null)?.let { runCatching { JSONArray(it) }.getOrNull() } ?: JSONArray()
+        all.put(JSONObject().put("stickId", stickId).put("message", message).put("seal", seal).put("yes", yes))
+        prefs(context).edit().putString(KEY_DECISIONS, all.toString()).commit()
+    }
+
+    /** Each tap is handed to the app once; the server refuses a second answer to the same question anyway. */
+    @Synchronized
+    private fun takeDecisions(context: Context): List<Map<String, Any>> {
+        val all = prefs(context).getString(KEY_DECISIONS, null)?.let { runCatching { JSONArray(it) }.getOrNull() } ?: return emptyList()
+        prefs(context).edit().remove(KEY_DECISIONS).commit()
+        return (0 until all.length()).map { i ->
+            val o = all.getJSONObject(i)
+            mapOf("stickId" to o.optString("stickId"), "message" to o.optString("message"), "seal" to o.optString("seal"), "yes" to o.optBoolean("yes"))
+        }
+    }
+
+    /** The session the app handed over, for [SticksNotes]; null when signed out. */
+    internal fun session(context: Context): JSONObject? =
+        prefs(context).getString(KEY_SESSION, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+
+    internal fun hasDecisions(context: Context): Boolean = prefs(context).contains(KEY_DECISIONS)
+
+    /**
+     * Asks the app, when it runs, to look for news now: Android may have put it to sleep behind another app. False when it
+     * doesn't run; [done] is called when it has looked. On the main thread.
+     */
+    internal fun look(done: () -> Unit): Boolean {
+        val ch = live ?: return false
+        ch.invokeMethod(
+            "look",
+            null,
+            object : MethodChannel.Result {
+                override fun success(r: Any?) = done()
+                override fun error(c: String, m: String?, d: Any?) = done()
+                override fun notImplemented() = done()
+            },
+        )
+        return true
     }
 
     // ---- the answer ------------------------------------------------------
@@ -379,30 +585,36 @@ object SticksNotifyBridge {
      * means the app sends it again with the same id.
      */
     private fun send(context: Context, stickId: String, text: String, id: String): Boolean {
-        val s = prefs(context).getString(KEY_SESSION, null)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return false
-        val base = s.optString("base").trimEnd('/')
-        val token = s.optString("token")
-        if (base.isEmpty() || token.isEmpty() || !base.startsWith("https://")) return false
         val body = JSONObject().put("json", JSONObject().put("botId", stickId).put("text", text).put("clientNonce", id))
         var c: HttpURLConnection? = null
         return try {
-            c = (URL("$base/rpc/threads/send").openConnection() as HttpURLConnection).apply {
+            c = connect(context, "/rpc/threads/send")?.apply {
                 requestMethod = "POST"
-                connectTimeout = 4000
-                readTimeout = 5000
                 doOutput = true
                 setRequestProperty("content-type", "application/json")
-                setRequestProperty("origin", "rakazo://")
-                setRequestProperty("authorization", "Bearer $token")
-                s.optString("space").takeIf { it.isNotEmpty() }?.let { setRequestProperty("x-rakazo-space-id", it) }
-                s.optString("pulsar").takeIf { it.isNotEmpty() }?.let { setRequestProperty("x-pulsar-token", it) }
-            }
+            } ?: return false
             c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             c.responseCode in 200..299
         } catch (e: Exception) {
             false
         } finally {
             c?.disconnect()
+        }
+    }
+
+    /** A call to the Sticks server as the signed-in person; null when signed out. */
+    internal fun connect(context: Context, path: String): HttpURLConnection? {
+        val s = session(context) ?: return null
+        val base = s.optString("base").trimEnd('/')
+        val token = s.optString("token")
+        if (base.isEmpty() || token.isEmpty() || !base.startsWith("https://")) return null
+        return (URL("$base$path").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 4000
+            readTimeout = 5000
+            setRequestProperty("origin", "rakazo://")
+            setRequestProperty("authorization", "Bearer $token")
+            s.optString("space").takeIf { it.isNotEmpty() }?.let { setRequestProperty("x-rakazo-space-id", it) }
+            s.optString("pulsar").takeIf { it.isNotEmpty() }?.let { setRequestProperty("x-pulsar-token", it) }
         }
     }
 
@@ -422,6 +634,7 @@ object SticksNotifyBridge {
         val edit = prefs(context).edit()
         if (token.isNullOrEmpty()) {
             edit.remove(KEY_SESSION)
+            SticksNotes.unwatch(context)
             if (args?.get("forget") == true) {
                 // Signed out: no Reply box is left to send under the next account.
                 val nm = NotificationManagerCompat.from(context)
@@ -431,7 +644,7 @@ object SticksNotifyBridge {
                         nm.cancel(NOTIFY_CHANNEL, k.removePrefix(CHAT).hashCode())
                         shortcuts.add(SHORTCUT + k.removePrefix(CHAT))
                     }
-                    if (k == KEY_WAITING || k.startsWith(CHAT)) edit.remove(k)
+                    if (k == KEY_WAITING || k == KEY_DECISIONS || k.startsWith(CHAT)) edit.remove(k)
                 }
                 nm.cancel(SUMMARY, 0)
                 // The Sticks' conversations go too, so the next account sees none.
@@ -441,6 +654,7 @@ object SticksNotifyBridge {
             val s = JSONObject().put("token", token)
             for (k in listOf("base", "space", "pulsar")) (args[k] as? String)?.let { s.put(k, it) }
             edit.putString(KEY_SESSION, s.toString())
+            (args["background"] as? String)?.toLongOrNull()?.let { SticksNotes.watch(context, it) }
         }
         edit.apply()
     }
@@ -516,5 +730,18 @@ class SticksReplyReceiver : BroadcastReceiver() {
                 done.finish()
             }
         }.start()
+    }
+}
+
+/** Approve and Decline on a question's notification (see [SticksNotifyBridge.decide]). Not exported. */
+class SticksDecideReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val yes = when (intent.action) {
+            SticksNotifyBridge.ACTION_APPROVE -> true
+            SticksNotifyBridge.ACTION_DECLINE -> false
+            else -> return
+        }
+        val stickId = intent.getStringExtra(SticksNotifyBridge.EXTRA_STICK) ?: return
+        SticksNotifyBridge.decide(context.applicationContext, stickId, intent.getStringExtra(SticksNotifyBridge.EXTRA_MESSAGE) ?: return, yes)
     }
 }
