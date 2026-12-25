@@ -202,6 +202,10 @@ dependencies {
     // twice a day with a network, also after a restart, without the app open.
     implementation 'androidx.work:work-runtime:2.10.1'
 
+    // An online briefing open in the app's own page is heard through a script put in before the page's own
+    // (SticksMeetingPage, agent_sdk 1.178.0). webview_flutter brings the same library, but only for itself.
+    implementation 'androidx.webkit:webkit:1.12.1'
+
     // Java 8+ API desugaring (required by flutter_local_notifications)
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
 
