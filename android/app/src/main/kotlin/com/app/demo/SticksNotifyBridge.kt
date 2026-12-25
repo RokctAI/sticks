@@ -93,6 +93,7 @@ object SticksNotifyBridge {
         SticksNotes.stop()
         val ch = attach(messenger, activity, activity) {}
         live = ch
+        SticksMeetingBridge.register(messenger, activity)
         openedFrom(activity, activity.intent)
         (activity as? OnNewIntentProvider)?.addOnNewIntentListener { openedFrom(activity, it) }
         // Its screen closed for good: from then on [SticksNotes] looks.
