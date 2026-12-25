@@ -1,6 +1,10 @@
 {
   "_comment": "Native files Sticks keeps its own version of. Every compose compares the rest with the SDKs and stops on an old copy. How it works: The-Rokct-Protocol core/utils/flutter/composer/README.md.",
   "files": {
+    "android/app/build.gradle": {
+      "template": "ea40ec5b47f98c1717d8cf89197ed8720c8bbd8d61bd01602aafe5bf01e6fff9",
+      "why": "Adds androidx.webkit, which only Sticks needs: its own page of an online briefing is heard through it (SticksMeetingPage)."
+    },
     "android/app/src/main/AndroidManifest.xml": {
       "template": "2b4780c1bfa6ddace629a2fc98cec94ca78be429ba8ca4fc7af56899ee2fd56c",
       "why": "Holds the lines each composed SDK adds (permissions, activities, receivers) and Sticks' own link and assist entries. Leaves out the template's SESSION_HANDOFF permission block on purpose: the note at <queries> there says why."

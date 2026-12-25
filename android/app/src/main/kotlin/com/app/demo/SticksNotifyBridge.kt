@@ -77,6 +77,7 @@ object SticksNotifyBridge {
     fun register(messenger: BinaryMessenger, activity: Activity) {
         val ch = MethodChannel(messenger, CHANNEL)
         live = ch
+        SticksMeetingBridge.register(messenger, activity)
         ch.setMethodCallHandler { call, result ->
             when (call.method) {
                 "ask" -> result.success(ask(activity))
