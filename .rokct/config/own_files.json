@@ -6,8 +6,8 @@
       "why": "Adds androidx.webkit, which only Sticks needs: its own page of an online briefing is heard through it (SticksMeetingPage)."
     },
     "android/app/src/main/AndroidManifest.xml": {
-      "template": "2b4780c1bfa6ddace629a2fc98cec94ca78be429ba8ca4fc7af56899ee2fd56c",
-      "why": "Holds the lines each composed SDK adds (permissions, activities, receivers) and Sticks' own link and assist entries. Leaves out the template's SESSION_HANDOFF permission block on purpose: the note at <queries> there says why."
+      "template": "19629db93cd5ae5ee63b254945675c1c6f141c3690dfcc38013330f8181bd486",
+      "why": "Holds the lines each composed SDK adds (permissions, activities, receivers) and Sticks' own link and assist entries. Leaves out the template's SESSION_HANDOFF permission block on purpose: the note at <queries> there says why. Leaves out the two location permissions too: nothing in Sticks asks where somebody is."
     },
     "android/app/src/main/res/drawable-v21/background.png": {
       "template": "295fab9f50067c7ce1188e2dfda95ca2fddf0d4bff7c6e44de437ac1ef2642ba",
