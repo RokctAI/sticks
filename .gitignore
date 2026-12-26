@@ -78,6 +78,12 @@ ios/
 # rebrand them. The SDK installer's hash-guard skips any asset a developer
 # has modified (or that it has no record of installing), so rebranded files
 # survive recompose.
+# Except assets/demo/: the made-up answers for demo mode belong to the SDKs and
+# nobody rebrands them. While they were tracked, that same guard kept the copies
+# of 13 December for good, so demo mode showed old names and a task page that
+# said "This task is gone.", and each new one stopped a release at Clean HEAD
+# (agent queue items 422, 945). Every compose puts today's there.
+/assets/demo/
 /analysis_options.yaml
 /flutter_native_splash.yaml
 
