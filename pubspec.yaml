@@ -28,6 +28,14 @@ dependencies:
     path: .rokct/cache/projects
   erp_sdk:
     path: .rokct/cache/erp
+  crm_sdk:
+    path: .rokct/cache/crm
+  support_sdk:
+    path: .rokct/cache/support
+  hrms_sdk:
+    path: .rokct/cache/hrms
+  hosting_sdk:
+    path: .rokct/cache/hosting
   telephony_sdk:
     path: .rokct/cache/telephony
   processing_sdk:
