@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
+import android.view.View
+import io.flutter.embedding.android.FlutterFragment
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
@@ -36,6 +38,7 @@ object SticksCallBridge {
                 // Whether the call's sound is on the loudspeaker, so a reply
                 // played into the call keeps that route.
                 "speaker" -> result.success(SticksConnectionService.onSpeaker)
+                "takeKeys" -> result.success(takeKeys(activity))
                 "end" -> {
                     SticksConnectionService.endActive()
                     result.success(true)
@@ -54,6 +57,15 @@ object SticksCallBridge {
     fun notifyFailed() {
         channel?.invokeMethod("onFailed", null)
     }
+
+    /**
+     * Android hands the volume keys to the view that has its focus. On a phone
+     * that is used by touch no view gets it when an app opens, only once
+     * somebody taps in a text field, so blind mode opened by itself never
+     * heard a key (agent queue item 234).
+     */
+    private fun takeKeys(activity: Activity): Boolean =
+        activity.findViewById<View>(FlutterFragment.FLUTTER_VIEW_ID)?.requestFocus() ?: false
 
     private fun start(context: Context, name: String): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
