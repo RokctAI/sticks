@@ -44,6 +44,11 @@ import java.util.UUID
  * reached, or the session ran out, the answer is kept and the app sends it
  * the next time it runs ("takeReplies"), with the same id, so the server
  * takes it once.
+ *
+ * Somebody with several businesses gets them from each (agent queue item
+ * 1144). "place" says which one a Stick is in; its answer goes out with that
+ * business's own session or waits for the app, never with another one's. A
+ * tap opens the Stick's chat there ([SticksLauncherBridge.tapped]).
  */
 object SticksNotifyBridge {
     private const val CHANNEL = "rokct.agent_sdk/sticks_notify"
@@ -58,6 +63,9 @@ object SticksNotifyBridge {
     internal const val ACTION_REPLY = "rokct.intent.action.STICK_REPLY"
     internal const val REPLY_KEY = "sticks_reply_text"
     internal const val EXTRA_STICK = "stickId"
+
+    /** Known to this app's own notification only, so no other app can open a chat with a made-up tap. */
+    internal const val EXTRA_TAP = "sticks_tap"
 
     /** The app's own private store: the session, each chat and the answers waiting. */
     private const val PREFS = "sticks_reply"
@@ -85,6 +93,7 @@ object SticksNotifyBridge {
                     show(
                         activity,
                         stickId = call.argument<String>("stickId") ?: (call.argument<String>("id") ?: "").substringBefore('|'),
+                        place = call.argument<String>("place") ?: "",
                         sender = call.argument<String>("sender") ?: (call.argument<String>("publicTitle") ?: ""),
                         title = call.argument<String>("title") ?: "",
                         body = call.argument<String>("body") ?: "",
@@ -159,6 +168,7 @@ object SticksNotifyBridge {
     private fun show(
         context: Context,
         stickId: String,
+        place: String,
         sender: String,
         title: String,
         body: String,
@@ -180,6 +190,8 @@ object SticksNotifyBridge {
         // A chat the owner cleared from the shade, or opened, starts again.
         val chat = (if (showing(context, stickId)) loadChat(context, stickId) else null) ?: JSONObject()
         chat.put("stickId", stickId)
+            .put("place", place)
+            .put("tap", UUID.randomUUID().toString())
             .put("sender", sender.ifEmpty { title })
             .put("title", title)
             .put("publicTitle", publicTitle)
@@ -267,6 +279,7 @@ object SticksNotifyBridge {
             style.addMessage(last, m.optLong("at"), if (m.optBoolean("mine")) null else stick)
         }
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+            it.putExtra(EXTRA_STICK, stickId).putExtra(EXTRA_TAP, chat.optString("tap"))
             PendingIntent.getActivity(context, stickId.hashCode(), it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
         val public = NotificationCompat.Builder(context, NOTIFY_CHANNEL)
@@ -340,9 +353,10 @@ object SticksNotifyBridge {
      */
     internal fun reply(context: Context, stickId: String, text: String) {
         val id = "sticks-notify-${UUID.randomUUID()}"
-        val sent = send(context, stickId, text, id)
-        if (!sent) keep(context, id, stickId, text)
         val chat = loadChat(context, stickId)
+        val place = chat?.optString("place").orEmpty()
+        val sent = send(context, stickId, place, text, id)
+        if (!sent) keep(context, id, stickId, place, text)
         if (chat != null) {
             addMessage(chat, text, mine = true)
             if (sent) chat.remove("note") else chat.put("note", chat.optString("notSent"))
@@ -378,8 +392,9 @@ object SticksNotifyBridge {
      * waits, so the phone does not hold the answer long; a slow server only
      * means the app sends it again with the same id.
      */
-    private fun send(context: Context, stickId: String, text: String, id: String): Boolean {
-        val s = prefs(context).getString(KEY_SESSION, null)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return false
+    private fun send(context: Context, stickId: String, place: String, text: String, id: String): Boolean {
+        val s = prefs(context).getString(KEY_SESSION, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+            ?.let { sessionOf(it, place) } ?: return false
         val base = s.optString("base").trimEnd('/')
         val token = s.optString("token")
         if (base.isEmpty() || token.isEmpty() || !base.startsWith("https://")) return false
@@ -405,6 +420,25 @@ object SticksNotifyBridge {
             c?.disconnect()
         }
     }
+
+    /**
+     * The session of [place] among those the app handed over: the open business's own, or that of another one. Null when
+     * the app gave none for it.
+     */
+    internal fun sessionOf(all: JSONObject, place: String): JSONObject? {
+        val open = all.optString("place")
+        if (place.isEmpty() || place == open) return all
+        val others = all.optJSONObject("places")
+        others?.optJSONObject(place)?.let { return it }
+        // The same business, where the app didn't know its space yet.
+        fun near(other: String) = other.substringBefore('|') == place.substringBefore('|') && (other.endsWith("|") || place.endsWith("|"))
+        if (near(open)) return all
+        return others?.keys()?.asSequence()?.firstOrNull { near(it) }?.let { others.optJSONObject(it) }
+    }
+
+    /** The place of [stickId]'s notification when [tap] is the one it carries, else null. */
+    internal fun tappedPlace(context: Context, stickId: String, tap: String): String? =
+        loadChat(context, stickId)?.takeIf { tap.isNotEmpty() && it.optString("tap") == tap }?.optString("place")
 
     // ---- what is kept on the phone ----------------------------------------
 
@@ -439,7 +473,12 @@ object SticksNotifyBridge {
             }
         } else {
             val s = JSONObject().put("token", token)
-            for (k in listOf("base", "space", "pulsar")) (args[k] as? String)?.let { s.put(k, it) }
+            for (k in listOf("base", "space", "pulsar", "place")) (args[k] as? String)?.let { s.put(k, it) }
+            (args["places"] as? Map<*, *>)?.let { places ->
+                val others = JSONObject()
+                for ((place, own) in places) if (place is String && own is Map<*, *>) others.put(place, JSONObject(own))
+                s.put("places", others)
+            }
             edit.putString(KEY_SESSION, s.toString())
         }
         edit.apply()
@@ -453,9 +492,9 @@ object SticksNotifyBridge {
     }
 
     @Synchronized
-    private fun keep(context: Context, id: String, stickId: String, text: String) {
+    private fun keep(context: Context, id: String, stickId: String, place: String, text: String) {
         val all = prefs(context).getString(KEY_WAITING, null)?.let { runCatching { JSONArray(it) }.getOrNull() } ?: JSONArray()
-        all.put(JSONObject().put("id", id).put("stickId", stickId).put("text", text))
+        all.put(JSONObject().put("id", id).put("stickId", stickId).put("place", place).put("text", text))
         prefs(context).edit().putString(KEY_WAITING, all.toString()).commit()
     }
 
@@ -466,7 +505,7 @@ object SticksNotifyBridge {
         prefs(context).edit().remove(KEY_WAITING).commit()
         return (0 until all.length()).map { i ->
             val o = all.getJSONObject(i)
-            mapOf("id" to o.optString("id"), "stickId" to o.optString("stickId"), "text" to o.optString("text"))
+            mapOf("id" to o.optString("id"), "stickId" to o.optString("stickId"), "place" to o.optString("place"), "text" to o.optString("text"))
         }
     }
 
