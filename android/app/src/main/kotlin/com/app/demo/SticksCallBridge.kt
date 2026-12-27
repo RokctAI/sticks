@@ -84,7 +84,14 @@ object SticksCallBridge {
             val extras = Bundle().apply {
                 putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, handle)
             }
-            telecom.placeCall(Uri.fromParts("sip", name, null), extras)
+            SticksConnectionService.want {
+                try {
+                    telecom.placeCall(Uri.fromParts("sip", name, null), extras)
+                } catch (e: Exception) {
+                    SticksConnectionService.refused()
+                    notifyFailed()
+                }
+            }
             true
         } catch (e: Exception) {
             // No MANAGE_OWN_CALLS, or the phone refuses: voice still works on
