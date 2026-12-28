@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.core.app.OnNewIntentProvider
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
@@ -43,7 +44,7 @@ object SticksLauncherBridge {
     const val PERMISSION = "rokct.permission.SESSION_HANDOFF"
     const val PREFS = "sticks_launcher_answers"
     private const val OPEN_PREFS = "sticks_launcher_open"
-    private val OPEN_KEYS = listOf("stickId", "confirm", "dial")
+    private val OPEN_KEYS = listOf("stickId", "confirm", "dial", "place", "question")
 
     /** A tap counts this long; after it, Sticks opens where it was. */
     private const val OPEN_FOR_MS = 60_000L
@@ -55,6 +56,9 @@ object SticksLauncherBridge {
     fun register(messenger: BinaryMessenger, activity: Activity) {
         val ch = MethodChannel(messenger, CHANNEL)
         channel = ch
+        // A Stick's notification that opened the app, or was tapped while it runs.
+        tapped(activity, activity.intent)
+        (activity as? OnNewIntentProvider)?.addOnNewIntentListener { tapped(activity, it) }
         ch.setMethodCallHandler { call, result ->
             when (call.method) {
                 "publish" -> {
@@ -121,8 +125,32 @@ object SticksLauncherBridge {
         }
         edit.putLong("at", System.currentTimeMillis())
             .apply()
+        tellOpen()
+    }
+
+    private fun tellOpen() {
         val ch = channel ?: return
         android.os.Handler(android.os.Looper.getMainLooper()).post { ch.invokeMethod("open", null) }
+    }
+
+    /**
+     * A tap on a Stick's own notification ([SticksNotifyBridge]): its chat opens, or its question, in the business it is in (agent queue
+     * item 1144). Once: an app brought back from the recent ones carries its old intent again.
+     */
+    internal fun tapped(context: Context, intent: Intent?) {
+        val stickId = intent?.getStringExtra(SticksNotifyBridge.EXTRA_STICK) ?: return
+        val tap = intent.getStringExtra(SticksNotifyBridge.EXTRA_TAP).orEmpty()
+        val question = intent.getBooleanExtra(SticksNotifyBridge.EXTRA_QUESTION, false)
+        intent.removeExtra(SticksNotifyBridge.EXTRA_STICK)
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val place = SticksNotifyBridge.tappedPlace(context, stickId, tap) ?: return
+        context.getSharedPreferences(OPEN_PREFS, Context.MODE_PRIVATE).edit().clear()
+            .putString("stickId", stickId)
+            .putString("place", place)
+            .apply { if (question) putString("question", "1") }
+            .putLong("at", System.currentTimeMillis())
+            .apply()
+        tellOpen()
     }
 
     private fun takeOpen(context: Context): Map<String, String>? {

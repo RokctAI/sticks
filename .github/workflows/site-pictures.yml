@@ -1,0 +1,42 @@
+name: Site Pictures
+
+# usesticks.com shows the app screens of the guided tour and takes them in while it is built. So each tour that made
+# new pictures asks for a new build of the site as it stands on sticks-web's main (Ray 2026-12-28: "why didn't it fetch
+# new ones if really new ones are created in sticks repo"). GitHub starts a run on a timer hours late, so the site's
+# weekly build is only the safety net.
+#
+# It asks the way sticks-web itself does after a merge (its deploy-vps.yml), with the same key. When the site can't be
+# built or can't get the pictures, the site that is live stays as it is and that build is red.
+on:
+  # The tour also runs after builds that release nothing, and then makes no pictures: the step below looks. Its tablet
+  # part can fail while the phone's pictures are in, so how the tour ended says nothing here.
+  workflow_run:
+    workflows: ["Guided Tour"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-pictures
+
+jobs:
+  rebuild:
+    name: Ask for a new build of usesticks.com
+    runs-on: ubuntu-latest
+    steps:
+      - name: Look for new pictures, then ask
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_TOKEN: ${{ secrets.MONOREPO_PAT }}
+          SINCE: ${{ github.event.workflow_run.created_at }}
+        run: |
+          set -euo pipefail
+          if [ -n "$SINCE" ]; then
+            new=$(gh api -X GET "repos/$GITHUB_REPOSITORY/commits" -f sha=main -f path=marketing/tour/svg -f since="$SINCE" -f per_page=1 --jq length)
+            [ "$new" -gt 0 ] || { echo "This tour made no new pictures; the site stays as it is."; exit 0; }
+          fi
+          GH_TOKEN=$SITE_TOKEN gh api repos/RokctAI/PlatformStack/dispatches -f event_type=site-deploy -f "client_payload[repo]=RokctAI/sticks-web"
+          echo "Asked for a new build of usesticks.com, with the tour's new pictures."
