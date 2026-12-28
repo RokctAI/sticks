@@ -78,6 +78,10 @@
          XML rule files above would be ignored entirely. With
          fullBackupOnly="true" Auto Backup keeps running exactly as before
          and the agent only adds the restore-finished callback. -->
+    <!-- @sdk-android-manifest-start -->
+    <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
+    <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
+    <!-- @sdk-android-manifest-end -->
     <application
         android:name=".JuvoApplication"
         android:allowBackup="true"
