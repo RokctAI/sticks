@@ -10,6 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
@@ -23,12 +24,15 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
+import androidx.core.graphics.drawable.IconCompat
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.util.UUID
 
 /**
@@ -134,6 +138,10 @@ object SticksNotifyBridge {
                     done()
                 }
                 "takeDecisions" -> result.success(takeDecisions(context))
+                "facesWanted" -> result.success(StickFaces.wanted(context, call.arguments as? Map<*, *>))
+                "face" -> result.success(
+                    StickFaces.keep(context, call.argument<String>("stickId") ?: "", call.argument<String>("key") ?: "", call.argument<ByteArray>("png")),
+                )
                 "decided" -> {
                     decided(
                         context,
@@ -291,11 +299,12 @@ object SticksNotifyBridge {
 
     /**
      * [stickId]'s chat as a conversation, in the look every app shares
-     * (comms_sdk NotifyLook): the Stick's name heads it and the app logo
-     * shows large. Returns the shortcut id, or null when it can't be made.
+     * (comms_sdk NotifyLook): the Stick's name heads it and its own [face]
+     * shows large, or the app logo without one. Returns the shortcut id, or
+     * null when it can't be made.
      */
-    private fun conversation(context: Context, stickId: String, name: String, person: Person): String? =
-        NotifyLook.conversation(context, SHORTCUT + stickId, name, person)
+    private fun conversation(context: Context, stickId: String, name: String, person: Person, face: IconCompat?): String? =
+        NotifyLook.conversation(context, SHORTCUT + stickId, name, person, face)
 
     private fun addMessage(chat: JSONObject, text: String, mine: Boolean, bold: Boolean = false) {
         val all = chat.optJSONArray("messages") ?: JSONArray()
@@ -326,17 +335,20 @@ object SticksNotifyBridge {
         val stickId = chat.optString("stickId")
         val icon = smallIcon(context)
         val me = Person.Builder().setName(chat.optString("you", "You")).build()
-        val stick = Person.Builder().setName(chat.optString("sender")).setKey(stickId).build()
+        var stick = Person.Builder().setName(chat.optString("sender")).setKey(stickId).build()
         // What became of a tap is the app's word, not the Stick's.
         val app = Person.Builder().setName(context.applicationInfo.loadLabel(context.packageManager)).setKey("app").build()
         val style = NotificationCompat.MessagingStyle(me)
         val title = chat.optString("title")
         // Each Stick is a conversation, in the look every app shares (comms_sdk
-        // NotifyLook, Ray 2026-12-20): the phone shows the app's logo large with
-        // the small icon at its corner, and the header names the Stick,
-        // "Mandy · Sticks · now" (Ray, 2026-12-19). Without
+        // NotifyLook, Ray 2026-12-20): the phone shows the Stick's own drawing large
+        // (Ray, 2026-12-28) with the small icon at its corner, and the header
+        // names the Stick, "Mandy · Sticks · now" (Ray, 2026-12-19). Without
         // one (an older phone, no launch intent), an ask's "Ada asks" heads it.
-        val conversation = conversation(context, stickId, chat.optString("sender"), stick)
+        val face = StickFaces.icon(context, stickId)
+        val conversation = conversation(context, stickId, chat.optString("sender"), stick, face)
+        // There the phone takes the picture from the person who writes. Not on newer ones: it would go along with each message.
+        if (conversation == null && face != null) stick = stick.toBuilder().setIcon(face).build()
         if (conversation == null && title.isNotEmpty() && title != chat.optString("sender")) style.setConversationTitle(title)
         style.setGroupConversation(false)
         val messages = chat.optJSONArray("messages") ?: JSONArray()
@@ -657,6 +669,7 @@ object SticksNotifyBridge {
             edit.remove(KEY_SESSION)
             SticksNotes.unwatch(context)
             if (args?.get("forget") == true) {
+                StickFaces.forget(context)
                 // Signed out: no Reply box is left to send under the next account.
                 val nm = NotificationManagerCompat.from(context)
                 val shortcuts = mutableListOf<String>()
@@ -734,6 +747,64 @@ object SticksNotifyBridge {
         } catch (e: SecurityException) {
             false
         }
+    }
+}
+
+/**
+ * Each Stick's own drawing, head and shoulders, for the large picture of its notification (Ray, 2026-12-28: "But on
+ * notification big one is possible to be the stick that's sending the message?"). The app draws it while it is open
+ * (stick_notice_face.dart) and it is kept here, so it shows with the app closed too. Nothing kept, or not readable: the
+ * app's logo, as before.
+ *
+ * One file for each Stick: whose, what it shows and which copy of the app drew it. After an update of the app all are drawn
+ * again, and the old ones show until then.
+ */
+internal object StickFaces {
+    private const val FOLDER = "stick_faces"
+
+    private fun folder(context: Context) = File(context.noBackupFilesDir, FOLDER)
+
+    private fun of(stickId: String): String =
+        MessageDigest.getInstance("SHA-256").digest(stickId.toByteArray()).take(16).joinToString("") { "%02x".format(it) } + "."
+
+    private fun file(context: Context, stickId: String, key: String): File {
+        val copy = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+        return File(folder(context), of(stickId) + key.filter { it.isLetterOrDigit() } + ".$copy.png")
+    }
+
+    /** The Sticks of [keys] (Stick to what its drawing shows) whose drawing isn't here. */
+    fun wanted(context: Context, keys: Map<*, *>?): List<String> =
+        keys.orEmpty().entries.mapNotNull { (id, key) -> (id as? String)?.takeIf { key is String && !file(context, id, key).exists() } }
+
+    /** Keeps [png] in place of the Stick's older one. Written beside it first, so a half one is never read. */
+    @Synchronized
+    fun keep(context: Context, stickId: String, key: String, png: ByteArray?): Boolean = try {
+        val to = file(context, stickId, key)
+        val new = File(folder(context).apply { mkdirs() }, "new")
+        if (stickId.isEmpty() || png == null || BitmapFactory.decodeByteArray(png, 0, png.size) == null) {
+            false
+        } else {
+            new.writeBytes(png)
+            new.renameTo(to).also { kept -> if (kept) all(context, stickId).filter { it != to }.forEach { it.delete() } }
+        }
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun all(context: Context, stickId: String): List<File> =
+        of(stickId).let { whose -> folder(context).listFiles { f -> f.name.startsWith(whose) }.orEmpty().sortedByDescending { it.lastModified() } }
+
+    /** For the phone to cut round or square: it shows the middle two thirds. */
+    fun icon(context: Context, stickId: String): IconCompat? = try {
+        all(context, stickId).firstNotNullOfOrNull { BitmapFactory.decodeFile(it.path) }?.let { IconCompat.createWithAdaptiveBitmap(it) }
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Signed out: the next account sees none of them. */
+    @Synchronized
+    fun forget(context: Context) {
+        folder(context).deleteRecursively()
     }
 }
 
