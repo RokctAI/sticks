@@ -213,6 +213,8 @@ object SticksNotifyBridge {
                     val nm = NotificationManagerCompat.from(context)
                     nm.cancel(NOTIFY_CHANNEL, id.hashCode())
                     nm.cancel(WORK_CHANNEL, id.hashCode())
+                    // The heading over them, on an older phone, goes with the last one.
+                    if (!othersShow(context, id)) nm.cancel(SUMMARY, 0)
                     result.success(true)
                 }
                 else -> result.notImplemented()
@@ -291,6 +293,17 @@ object SticksNotifyBridge {
             nm.activeNotifications.any { it.tag == NOTIFY_CHANNEL && it.id == stickId.hashCode() }
         } catch (e: Exception) {
             false
+        }
+    }
+
+    /** Whether a notification of another chat than [stickId]'s is in the shade; yes when this phone can't say. */
+    private fun othersShow(context: Context, stickId: String): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return try {
+            nm.activeNotifications.any { it.tag == NOTIFY_CHANNEL && it.id != stickId.hashCode() }
+        } catch (e: Exception) {
+            true
         }
     }
 
