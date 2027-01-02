@@ -9,7 +9,7 @@
     <TextView android:id="@+id/sticks_widget_title"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:maxLines="1" android:ellipsize="end"
-        android:textColor="#FFFF6600" android:textSize="12sp" android:textStyle="bold" />
+        android:textColor="@color/sticks_widget_ink" android:textSize="12sp" android:textStyle="bold" />
     <TextView android:id="@+id/sticks_widget_body"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="6dp" android:maxLines="3" android:ellipsize="end"
@@ -24,11 +24,11 @@
         <TextView android:id="@+id/sticks_widget_decline"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="7dp" android:paddingBottom="7dp"
-            android:textColor="#FFFF6600" android:textSize="13sp" />
+            android:textColor="@color/sticks_widget_ink" android:textSize="13sp" />
         <TextView android:id="@+id/sticks_widget_approve"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:background="@drawable/sticks_widget_button"
             android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="7dp" android:paddingBottom="7dp"
-            android:textColor="#FFFFFFFF" android:textSize="13sp" />
+            android:textColor="@color/sticks_widget_bg" android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>
