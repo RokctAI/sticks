@@ -1,1 +1,1 @@
-{ "_comment": "House rules for this repo. See RokctAI/shared-workflows scripts/house_rules/RULES.md.", "conventional_title": true, "app_shell": true, "copy_paths_extra": ["marketing/**", "tour/**"] }
+{ "_comment": "House rules for this repo. See RokctAI/shared-workflows scripts/house_rules/RULES.md.", "conventional_title": true, "app_shell": true, "allowed_secrets_extra": ["KEY_JKS", "KEY_PASSWORD", "ALIAS_PASSWORD"], "copy_paths_extra": ["marketing/**", "tour/**"] }
