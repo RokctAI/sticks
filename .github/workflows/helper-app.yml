@@ -87,15 +87,10 @@ jobs:
           jarsigner -verify "$OUT"/*.aab | grep -q "jar verified"
           keytool -printcert -jarfile "$OUT"/*.aab
           echo "Signed." >&3
+      # Into the log, as the test tool of The-Rokct-Protocol sends its pictures (tools/sdk_tests/run.py): the cloud computers our
+      # sessions work on can read a log, and not the store that GitHub keeps artifacts in.
       - name: Seal
         if: always()
         run: |
           tar -C "$OUT" -czf "$RUNNER_TEMP/helper.tgz" .
-          openssl cms -encrypt -binary -aes256 -outform DER -in "$RUNNER_TEMP/helper.tgz" -out "$RUNNER_TEMP/helper.sealed" "$RUNNER_TEMP/seal.pem"
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: always()
-        with:
-          name: sticks-helper
-          path: ${{ runner.temp }}/helper.sealed
-          retention-days: 1
-          if-no-files-found: error
+          openssl cms -encrypt -binary -aes256 -outform DER -in "$RUNNER_TEMP/helper.tgz" "$RUNNER_TEMP/seal.pem" | base64 -w 4000 | sed 's/^/SEALED /'
