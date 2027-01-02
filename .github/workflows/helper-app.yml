@@ -1,0 +1,101 @@
+name: Sticks Helper
+
+# Makes the signed file of Sticks Helper, the small Android app that lets a Stick answer WhatsApp on its owner's phone, as Google Play
+# wants it. It runs here because this repo has the key our apps are signed with (Ray 2027-01-02: "Build it there").
+#
+# By hand only, and it publishes nothing. The app's code is private and this page isn't, so nothing of it is printed: the log and the
+# file come back sealed for the certificate that whoever starts the run sends along, and only they can open them. How: README.md of
+# the app's `play` folder. The key is in one step only, after the build, so no tool that builds the app ever sees it.
+on:
+  workflow_dispatch:
+    inputs:
+      cert:
+        description: 'Certificate (PEM, base64) the file is sealed for'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helper-app
+
+jobs:
+  build:
+    name: Build, sign and seal
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      OUT: ${{ github.workspace }}/../out
+    steps:
+      - name: Look at the certificate
+        env:
+          CERT: ${{ inputs.cert }}
+        run: |
+          mkdir -p "$OUT"
+          printf %s "$CERT" | base64 -di > "$RUNNER_TEMP/seal.pem"
+          openssl x509 -in "$RUNNER_TEMP/seal.pem" -noout -checkend 0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: RokctAI/agent
+          ref: main
+          token: ${{ secrets.MONOREPO_PAT }}
+          persist-credentials: false
+          sparse-checkout: |
+            agent/helper_app
+            agent/dart/lib/assets/fonts
+            agent/dart/templates/branding/sticks
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+      - name: Gradle
+        run: |
+          curl -sSfL --retry 4 -o "$RUNNER_TEMP/gradle.zip" https://services.gradle.org/distributions/gradle-8.14-bin.zip
+          echo "61ad310d3c7d3e5da131b76bbf22b5a4c0786e9d892dae8c1658d4b484de3caa  $RUNNER_TEMP/gradle.zip" | sha256sum -c --quiet
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-8.14/bin" >> "$GITHUB_PATH"
+      - name: Build, without the key
+        working-directory: agent/helper_app
+        run: |
+          exec 3>&1 > "$OUT/build.log" 2>&1
+          git log -1 --format='agent %H'
+          gradle --no-daemon --console=plain :app:bundleRelease :app:assembleRelease
+          name="sticks-helper-$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle)"
+          cp app/build/outputs/bundle/release/app-release.aab "$OUT/$name.aab"
+          # It asks for what Google Play and the phone's owner are told, and for nothing more.
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$tools/aapt2" dump permissions "$(ls app/build/outputs/apk/release/*.apk | head -1)" | sed -n "s/^uses-permission: name='\(.*\)'.*/\1/p" | sort | tee "$RUNNER_TEMP/asked"
+          printf 'android.permission.%s\n' ACCESS_NETWORK_STATE INTERNET POST_NOTIFICATIONS WAKE_LOCK | diff - "$RUNNER_TEMP/asked"
+          echo "Built." >&3
+      - name: Sign
+        env:
+          KEY_JKS: ${{ secrets.KEY_JKS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ALIAS_PASSWORD: ${{ secrets.ALIAS_PASSWORD }}
+        run: |
+          [ -n "$KEY_JKS" ] && [ -n "$KEY_PASSWORD" ] && [ -n "$ALIAS_PASSWORD" ] || { echo "::error::The key isn't there for this repo."; exit 1; }
+          key="$RUNNER_TEMP/upload.jks"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf %s "$KEY_JKS" | base64 -di > "$key")
+          exec 3>&1 > "$OUT/sign.log" 2>&1
+          jarsigner -keystore "$key" -storepass:env KEY_PASSWORD -keypass:env ALIAS_PASSWORD -sigalg SHA256withRSA -digestalg SHA-256 "$OUT"/*.aab upload
+          jarsigner -verify "$OUT"/*.aab | grep -q "jar verified"
+          keytool -printcert -jarfile "$OUT"/*.aab
+          echo "Signed." >&3
+      - name: Seal
+        if: always()
+        run: |
+          tar -C "$OUT" -czf "$RUNNER_TEMP/helper.tgz" .
+          openssl cms -encrypt -binary -aes256 -outform DER -in "$RUNNER_TEMP/helper.tgz" -out "$RUNNER_TEMP/helper.sealed" "$RUNNER_TEMP/seal.pem"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: sticks-helper
+          path: ${{ runner.temp }}/helper.sealed
+          retention-days: 1
+          if-no-files-found: error
