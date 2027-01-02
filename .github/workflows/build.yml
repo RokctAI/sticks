@@ -51,6 +51,11 @@ on:
         default: '##.##.##'
         description: "Format for version bumping (e.g. ##.##.## or ##.##.#)"
 
+      test_runs:
+        type: string
+        default: ''
+        description: 'The test runs that must pass before this build is published (owner/repo/run_id, a space between)'
+
 jobs:
   # --- 1. DETECT PROJECT TYPE ---
   detect:
@@ -86,6 +91,10 @@ jobs:
       # The app's changes land in the SDKs it composes, so their feat/fix
       # commits since the last release make the notes and What's New (Ray 2026-12-09).
       changelog_sources: 'RokctAI/agent:agent/dart RokctAI/core:base/dart'
+      # The tests run beside this build; nothing is published before they have passed.
+      wait_for_runs: ${{ inputs.test_runs }}
+      # The finished files are looked into before they go out.
+      keep_out_words: 'RokctAI/agent:.rokct/release/keep_out.txt'
       project_type: ${{ needs.detect.outputs.is_flutter == 'true' && 'flutter' || (needs.detect.outputs.is_node == 'true' && 'node' || 'frappe') }}
       # Quality Gate Toggles
       run_security: true
