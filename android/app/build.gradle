@@ -130,6 +130,15 @@ android {
     }
 }
 
+// Google Play gives the phone's list of calls only to the phone's main calling app, which Sticks isn't
+// (support.google.com/googleplay/android-developer/answer/10208820). The app bundle is the file for Play, so it is made
+// with src/store/AndroidManifest.xml laid over the main one, which takes READ_CALL_LOG out; the APK from our own site keeps
+// it. In the store's copy the dialer then offers the phone's own list instead (telephony_sdk, TelephonyDialerBridge.kt).
+// -PstoreFile=true looks at the store's manifest without making a bundle.
+if (project.hasProperty("storeFile") || gradle.startParameter.taskNames.any { it.toLowerCase().contains("bundle") }) {
+    android.sourceSets.release.manifest.srcFile "src/store/AndroidManifest.xml"
+}
+
 // HMS wave (hms_sdk): apply the AGConnect plugin ONLY when the build
 // environment exports BUILD_HMS=true (fixed contract with the CI workflow;
 // `flutter build` forwards the environment to Gradle). The plugins{} DSL

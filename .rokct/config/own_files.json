@@ -3,7 +3,7 @@
   "files": {
     "android/app/build.gradle": {
       "template": "748d3a757df5dea7664f9011518e76e103fd4b00df5487d71fc6bf7061529cad",
-      "why": "Adds androidx.webkit, which only Sticks needs: its own page of an online briefing is heard through it (SticksMeetingPage)."
+      "why": "Adds androidx.webkit, which only Sticks needs: its own page of an online briefing is heard through it (SticksMeetingPage). Lays src/store/AndroidManifest.xml over the main manifest for Google Play's file, which may not ask for the phone's list of calls."
     },
     "android/app/src/main/AndroidManifest.xml": {
       "template": "80d735684aebee5a6a2118d233aea3514682ea1628b1a1c1936986598680cb1b",
