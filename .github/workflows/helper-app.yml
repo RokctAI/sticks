@@ -68,8 +68,8 @@ jobs:
           name="sticks-helper-$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle)"
           cp app/build/outputs/bundle/release/app-release.aab "$OUT/$name.aab"
           # It asks for what Google Play and the phone's owner are told, and for nothing more.
-          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          "$tools/aapt2" dump permissions "$(ls app/build/outputs/apk/release/*.apk | head -1)" | sed -n "s/^uses-permission: name='\(.*\)'.*/\1/p" | sort | tee "$RUNNER_TEMP/asked"
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)"
+          "$tools/aapt2" dump permissions "$(find app/build/outputs/apk/release -name '*.apk' | head -1)" | sed -n "s/^uses-permission: name='\(.*\)'.*/\1/p" | sort | tee "$RUNNER_TEMP/asked"
           printf 'android.permission.%s\n' ACCESS_NETWORK_STATE INTERNET POST_NOTIFICATIONS WAKE_LOCK | diff - "$RUNNER_TEMP/asked"
           echo "Built." >&3
       - name: Sign
